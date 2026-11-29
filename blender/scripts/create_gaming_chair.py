@@ -58,66 +58,62 @@ def build():
 
     # Seat base cushion + raised side bolsters
     seat_z = 0.475
-    common.add_box("SeatCenter", (0.48, 0.48, 0.085), (0.0, 0.0, seat_z), mat_dark, bevel_width=0.025, bevel_segments=2)
+    common.add_furniture_panel("SeatCenter", (0.48, 0.48, 0.085), (0.0, 0.0, seat_z), mat_dark, bevel_width=0.036, bevel_segments=4)
     for side, sx in (("Left", -0.245), ("Right", 0.245)):
-        common.add_box(
+        common.add_furniture_panel(
             f"SeatBolster_{side}",
             (0.085, 0.46, 0.115),
             (sx, 0.0, seat_z + 0.025),
             mat_accent,
             rotation=(0.0, math.radians(-14.0 if sx < 0 else 14.0), 0.0),
             bevel_width=0.025,
-            bevel_segments=2,
+            bevel_segments=3,
         )
 
     # Tall sculpted backrest (+Y is rear, reclined 9 deg)
     recline = math.radians(-9.0)
-    common.add_box(
+    common.add_furniture_panel(
         "BackrestCenter",
         (0.42, 0.09, 0.74),
         (0.0, 0.24, 0.87),
         mat_dark,
         rotation=(recline, 0.0, 0.0),
         bevel_width=0.028,
-        bevel_segments=2,
+        bevel_segments=4,
     )
     for side, sx in (("Left", -0.22), ("Right", 0.22)):
-        common.add_box(
+        common.add_furniture_panel(
             f"BackBolster_{side}",
             (0.10, 0.11, 0.66),
             (sx, 0.21, 0.85),
             mat_accent,
             rotation=(recline, 0.0, math.radians(18.0 if sx < 0 else -18.0)),
             bevel_width=0.028,
-            bevel_segments=2,
+            bevel_segments=3,
         )
 
     # Lumbar support & headrest pillows
-    common.add_box(
+    common.add_soft_cushion(
         "LumbarPillow",
         (0.32, 0.08, 0.16),
         (0.0, 0.16, 0.62),
         mat_accent,
         rotation=(recline, 0.0, 0.0),
-        bevel_width=0.032,
-        bevel_segments=2,
     )
-    common.add_box(
+    common.add_soft_cushion(
         "HeadrestPillow",
         (0.26, 0.08, 0.14),
         (0.0, 0.22, 1.13),
         mat_accent,
         rotation=(recline, 0.0, 0.0),
-        bevel_width=0.03,
-        bevel_segments=2,
     )
 
     # Two T-shaped armrests
     for side, sx in (("Left", -0.305), ("Right", 0.305)):
         common.add_box(f"ArmPost_{side}", (0.04, 0.05, 0.22), (sx, 0.02, 0.56), mat_metal, bevel_width=0.008, bevel_segments=1)
-        common.add_box(f"ArmPad_{side}", (0.085, 0.27, 0.035), (sx, -0.01, 0.68), mat_dark, bevel_width=0.012, bevel_segments=2)
+        common.add_furniture_panel(f"ArmPad_{side}", (0.085, 0.27, 0.035), (sx, -0.01, 0.68), mat_dark, bevel_width=0.012)
 
-    return common.save_and_export("gaming_chair", "gaming_chair")
+    return common.save_and_export("gaming_chair", "gaming_chair", preserve_materials=True)
 
 
 if __name__ == "__main__":

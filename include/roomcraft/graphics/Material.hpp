@@ -13,6 +13,7 @@ struct MaterialData {
     std::string name = "DefaultMaterial";
     glm::vec4 baseColor{0.80f, 0.80f, 0.82f, 1.0f};
     glm::vec3 specularColor{0.25f, 0.25f, 0.25f};
+    glm::vec3 emissiveColor{0.0f, 0.0f, 0.0f};
     float shininess = 32.0f;
     float opacity = 1.0f;
 

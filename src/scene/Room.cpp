@@ -41,6 +41,7 @@ bool buildArchitecturalDetails(const RoomSettings& settings,
                                geometry::MeshData& outWestBaseboard,
                                geometry::MeshData& outWindowFrame,
                                geometry::MeshData& outWindowGlass,
+                               geometry::MeshData& outWindowCurtains,
                                std::string* outError)
 {
     const float W = settings.width;
@@ -69,23 +70,24 @@ bool buildArchitecturalDetails(const RoomSettings& settings,
     outWestBaseboard.recomputeBoundingBox();
     outEastBaseboard.recomputeBoundingBox();
 
-    // 2. Cửa sổ kiến trúc trang trí gắn sát mặt trong tường Bắc (-Z), cao trên bàn/đầu giường (>= 1.40 m)
+    // 2. Cửa sổ kiến trúc Japandi 6 ô + thanh treo & rèm vải xếp nếp 2 bên trên tường Bắc (-Z)
     outWindowFrame.clear();
     outWindowGlass.clear();
+    outWindowCurtains.clear();
     if (H >= 2.55f && W >= 2.80f) {
-        const float winW = std::clamp(W * 0.42f, 1.15f, 2.05f);
-        const float winH = std::min(1.04f, H - 1.72f);
-        const float winY0 = 1.40f;
-        if (winH >= 0.65f && winY0 + winH <= H - 0.25f) {
-            constexpr float kFrameT = 0.055f;
-            constexpr float kFrameD = 0.032f;
-            constexpr float kSillD = 0.052f;
+        const float winW = std::clamp(W * 0.44f, 1.30f, 2.35f);
+        const float winH = std::min(1.42f, H - 1.28f);
+        const float winY0 = 1.02f;
+        if (winH >= 0.85f && winY0 + winH <= H - 0.20f) {
+            constexpr float kFrameT = 0.050f;
+            constexpr float kFrameD = 0.034f;
+            constexpr float kSillD = 0.056f;
             const float zWall = -halfL;
             const float zFrame = zWall + kFrameD * 0.5f;
 
-            // Khung trên, bậu dưới nhô nhẹ, 2 thanh bên và 1 đố dọc trung tâm kiểu Scandinavian
+            // Khung bao + bậu cửa + 2 đố dọc + 1 đố ngang tạo 6 ô kính kiểu kiến trúc Nhật/Bắc Âu
             bool ok = true;
-            ok &= appendCuboid(outWindowFrame, winW + 0.08f, kFrameT * 0.95f, kSillD,
+            ok &= appendCuboid(outWindowFrame, winW + 0.08f, kFrameT * 0.90f, kSillD,
                                {0.0f, winY0, zWall + kSillD * 0.5f}, outError);
             ok &= appendCuboid(outWindowFrame, winW, kFrameT, kFrameD,
                                {0.0f, winY0 + winH - kFrameT, zFrame}, outError);
@@ -93,19 +95,81 @@ bool buildArchitecturalDetails(const RoomSettings& settings,
                                {-winW * 0.5f + kFrameT * 0.5f, winY0 + kFrameT, zFrame}, outError);
             ok &= appendCuboid(outWindowFrame, kFrameT, winH - kFrameT * 2.0f, kFrameD,
                                { winW * 0.5f - kFrameT * 0.5f, winY0 + kFrameT, zFrame}, outError);
-            // Đố dọc chia 2 cánh + đố ngang mảnh
-            ok &= appendCuboid(outWindowFrame, kFrameT * 0.65f, winH - kFrameT * 2.0f, kFrameD * 0.85f,
-                               {0.0f, winY0 + kFrameT, zWall + kFrameD * 0.42f}, outError);
+            // 2 đố dọc chia 3 cột
+            const float innerW = winW - kFrameT * 2.0f;
+            const float innerH = winH - kFrameT * 2.0f;
+            ok &= appendCuboid(outWindowFrame, kFrameT * 0.56f, innerH, kFrameD * 0.85f,
+                               {-innerW / 6.0f, winY0 + kFrameT, zWall + kFrameD * 0.44f}, outError);
+            ok &= appendCuboid(outWindowFrame, kFrameT * 0.56f, innerH, kFrameD * 0.85f,
+                               { innerW / 6.0f, winY0 + kFrameT, zWall + kFrameD * 0.44f}, outError);
+            // 1 đố ngang chia 2 hàng
+            ok &= appendCuboid(outWindowFrame, innerW, kFrameT * 0.52f, kFrameD * 0.85f,
+                               {0.0f, winY0 + winH * 0.50f - kFrameT * 0.26f, zWall + kFrameD * 0.44f}, outError);
+            // Thanh treo rèm thanh mảnh đặt trên khung cửa sổ 10 cm
+            const float rodW = std::min(W - 0.30f, winW + 0.72f);
+            const float rodY = std::min(H - 0.14f, winY0 + winH + 0.10f);
+            ok &= appendCuboid(outWindowFrame, rodW, 0.024f, 0.024f,
+                               {0.0f, rodY, zWall + 0.068f}, outError);
             if (!ok) return false;
 
-            const float glassW = winW - kFrameT * 2.0f + 0.01f;
-            const float glassH = winH - kFrameT * 2.0f + 0.01f;
+            const float glassW = innerW + 0.01f;
+            const float glassH = innerH + 0.01f;
             if (!appendCuboid(outWindowGlass, glassW, glassH, 0.010f,
                               {0.0f, winY0 + kFrameT - 0.005f, zWall + 0.012f}, outError)) {
                 return false;
             }
+
+            // Rèm vải lanh sóng mềm liên tục 2 bên cửa sổ (hình sin mượt có nếp rủ tự nhiên)
+            const float curtainTop = rodY;
+            const float curtainBottom = 0.09f;
+            const float curtainH = std::max(0.50f, curtainTop - curtainBottom);
+            const float panelW = std::min(0.42f, (rodW - winW) * 0.55f + 0.16f);
+            constexpr int kSegX = 28;
+            constexpr int kSegY = 8;
+            constexpr float kWaves = 3.5f;
+            constexpr float kTwoPi = 6.2831853f;
+            constexpr float kAmp = 0.022f;
+
+            for (int side : {-1, 1}) {
+                const float sideStart = (side < 0)
+                                            ? (-rodW * 0.5f + 0.02f)
+                                            : (rodW * 0.5f - 0.02f - panelW);
+                const std::uint32_t base = static_cast<std::uint32_t>(outWindowCurtains.vertices.size());
+                for (int iy = 0; iy <= kSegY; ++iy) {
+                    const float v = static_cast<float>(iy) / static_cast<float>(kSegY);
+                    const float y = curtainBottom + v * curtainH;
+                    // Nếp sóng rõ ở đầu thanh treo và mềm dần khi rủ xuống gần sàn
+                    const float amp = kAmp * (0.72f + 0.28f * v);
+                    for (int ix = 0; ix <= kSegX; ++ix) {
+                        const float u = static_cast<float>(ix) / static_cast<float>(kSegX);
+                        const float x = sideStart + u * panelW;
+                        const float phase = u * kWaves * kTwoPi;
+                        const float z = zWall + 0.056f + amp * std::sin(phase);
+                        const float dzdx = (amp * kWaves * kTwoPi / panelW) * std::cos(phase);
+                        const glm::vec3 n = glm::normalize(glm::vec3(-dzdx, 0.0f, 1.0f));
+                        outWindowCurtains.vertices.push_back({{x, y, z}, n, {u, v}});
+                    }
+                }
+                const int stride = kSegX + 1;
+                for (int iy = 0; iy < kSegY; ++iy) {
+                    for (int ix = 0; ix < kSegX; ++ix) {
+                        const auto i00 = base + static_cast<std::uint32_t>(iy * stride + ix);
+                        const auto i10 = base + static_cast<std::uint32_t>(iy * stride + ix + 1);
+                        const auto i01 = base + static_cast<std::uint32_t>((iy + 1) * stride + ix);
+                        const auto i11 = base + static_cast<std::uint32_t>((iy + 1) * stride + ix + 1);
+                        outWindowCurtains.indices.push_back(i00);
+                        outWindowCurtains.indices.push_back(i10);
+                        outWindowCurtains.indices.push_back(i11);
+                        outWindowCurtains.indices.push_back(i00);
+                        outWindowCurtains.indices.push_back(i11);
+                        outWindowCurtains.indices.push_back(i01);
+                    }
+                }
+            }
+
             outWindowFrame.recomputeBoundingBox();
             outWindowGlass.recomputeBoundingBox();
+            outWindowCurtains.recomputeBoundingBox();
         }
     }
 
@@ -252,7 +316,7 @@ bool Room::applySettings(const RoomSettings& newSettings, std::string* outError)
     geometry::MeshData tempWest;
     geometry::MeshData tempCeiling;
     geometry::MeshData tempGrid;
-    geometry::MeshData tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass;
+    geometry::MeshData tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass, tempWinCurtains;
 
     if (!buildGeometryForSettings(newSettings,
                                   tempFloor,
@@ -270,6 +334,7 @@ bool Room::applySettings(const RoomSettings& newSettings, std::string* outError)
                                    tempBbW,
                                    tempWinFrame,
                                    tempWinGlass,
+                                   tempWinCurtains,
                                    outError)) {
         return false;
     }
@@ -288,6 +353,7 @@ bool Room::applySettings(const RoomSettings& newSettings, std::string* outError)
     m_westBaseboardMesh = std::move(tempBbW);
     m_windowFrameMesh = std::move(tempWinFrame);
     m_windowGlassMesh = std::move(tempWinGlass);
+    m_windowCurtainsMesh = std::move(tempWinCurtains);
     ++m_geometryRevision;
     return true;
 }
@@ -301,7 +367,7 @@ bool Room::rebuildGeometry(std::string* outError)
     geometry::MeshData tempWest;
     geometry::MeshData tempCeiling;
     geometry::MeshData tempGrid;
-    geometry::MeshData tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass;
+    geometry::MeshData tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass, tempWinCurtains;
 
     if (!buildGeometryForSettings(m_settings,
                                   tempFloor,
@@ -319,6 +385,7 @@ bool Room::rebuildGeometry(std::string* outError)
                                    tempBbW,
                                    tempWinFrame,
                                    tempWinGlass,
+                                   tempWinCurtains,
                                    outError)) {
         return false;
     }
@@ -336,6 +403,7 @@ bool Room::rebuildGeometry(std::string* outError)
     m_westBaseboardMesh = std::move(tempBbW);
     m_windowFrameMesh = std::move(tempWinFrame);
     m_windowGlassMesh = std::move(tempWinGlass);
+    m_windowCurtainsMesh = std::move(tempWinCurtains);
     ++m_geometryRevision;
     return true;
 }

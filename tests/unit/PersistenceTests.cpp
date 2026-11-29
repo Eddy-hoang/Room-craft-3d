@@ -190,7 +190,7 @@ int main()
         persistence::ProjectData loadedData;
         const bool openedOk = pm.openTransactional(unicodePath, catalog, loadedScene, loadedCam, loadedData, &err);
 
-        bool all14Match = openedOk && (loadedScene.getObjectCount() == 14) &&
+        bool all14Match = openedOk && (loadedScene.getObjectCount() == catalog.getAllEntries().size()) &&
                           (loadedScene.getNextObjectId() == original.nextObjectId);
         for (std::size_t i = 0; i < 14 && all14Match; ++i) {
             const auto& a = original.objects[i];

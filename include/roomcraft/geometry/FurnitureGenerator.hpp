@@ -19,8 +19,24 @@ enum class FurnitureType {
     Bookshelf,
     DeskLamp,
     Vase,
-    CurvedChair
+    CurvedChair,
+    TvConsole,
+    CoffeeTable,
+    WallArt,
+    FloatingShelf,
+    PictureWindow,
+    CasementWindow,
+    SlidingWindow,
+    FlushDoor,
+    PanelDoor,
+    SlidingDoor
 };
+
+constexpr bool isWindowType(FurnitureType type)
+{
+    return type == FurnitureType::PictureWindow || type == FurnitureType::CasementWindow ||
+           type == FurnitureType::SlidingWindow;
+}
 
 // Một thành phần con trong mô hình phân cấp nội thất (Hierarchical Modeling):
 //   M_world_part = M_parent * localTransform.getModelMatrix()
@@ -113,6 +129,11 @@ public:
     static bool createDeskLamp(const DeskLampParams& params, FurnitureModel& outModel, std::string* outError = nullptr);
     static bool createVase(const VaseParams& params, FurnitureModel& outModel, std::string* outError = nullptr);
     static bool createCurvedChair(const CurvedChairParams& params, FurnitureModel& outModel, std::string* outError = nullptr);
+    static bool createTvConsole(FurnitureModel& outModel, std::string* outError = nullptr);
+    static bool createCoffeeTable(FurnitureModel& outModel, std::string* outError = nullptr);
+    static bool createWallArt(FurnitureModel& outModel, std::string* outError = nullptr);
+    static bool createFloatingShelf(FurnitureModel& outModel, std::string* outError = nullptr);
+    static bool createOpeningFixture(FurnitureType type, FurnitureModel& outModel, std::string* outError = nullptr);
 };
 
 } // namespace roomcraft::geometry

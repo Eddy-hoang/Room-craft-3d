@@ -44,69 +44,72 @@ def build():
             )
 
     # Lower oak apron frame
-    common.add_box("SofaWoodFrame", (2.04, 0.84, 0.08), (0.0, 0.0, leg_h + 0.04), mat_wood, bevel_width=0.01, bevel_segments=2)
+    common.add_furniture_panel("SofaWoodFrame", (2.04, 0.84, 0.08), (0.0, 0.0, leg_h + 0.04), mat_wood, bevel_width=0.01)
 
     # Main upholstered base deck
-    common.add_box("SofaBaseDeck", (2.06, 0.86, 0.12), (0.0, 0.0, leg_h + 0.14), mat_fabric, bevel_width=0.02, bevel_segments=2)
+    common.add_furniture_panel("SofaBaseDeck", (2.06, 0.86, 0.12), (0.0, 0.0, leg_h + 0.14), mat_fabric, bevel_width=0.025)
 
     # Left & right beveled armrests
     for side, sx in (("Left", -0.96), ("Right", 0.96)):
-        common.add_box(
+        common.add_furniture_panel(
             f"SofaArm_{side}",
             (0.16, 0.86, 0.44),
             (sx, 0.0, leg_h + 0.36),
             mat_fabric,
-            bevel_width=0.03,
-            bevel_segments=2,
+            bevel_width=0.050,
+            bevel_segments=4,
         )
 
     # Backrest structural shell (+Y is rear)
-    common.add_box("SofaBackFrame", (1.84, 0.16, 0.56), (0.0, 0.35, leg_h + 0.44), mat_fabric, bevel_width=0.03, bevel_segments=2)
+    common.add_furniture_panel("SofaBackFrame", (1.84, 0.16, 0.56), (0.0, 0.35, leg_h + 0.44), mat_fabric, bevel_width=0.04)
 
     # Two plush beveled seat cushions
     for side, sx in (("Left", -0.44), ("Right", 0.44)):
-        common.add_box(
+        common.add_furniture_panel(
             f"SofaSeatCushion_{side}",
             (0.86, 0.72, 0.14),
             (sx, -0.05, leg_h + 0.27),
             mat_cushion,
-            bevel_width=0.035,
-            bevel_segments=2,
+            bevel_width=0.052,
+            bevel_segments=5,
         )
 
     # Two slightly reclined backrest cushions
     for side, sx in (("Left", -0.44), ("Right", 0.44)):
-        common.add_box(
+        common.add_furniture_panel(
             f"SofaBackCushion_{side}",
             (0.84, 0.16, 0.38),
             (sx, 0.20, leg_h + 0.52),
             mat_cushion,
             rotation=(math.radians(-10.0), 0.0, 0.0),
-            bevel_width=0.038,
-            bevel_segments=2,
+            bevel_width=0.058,
+            bevel_segments=5,
         )
 
-    # Two accent throw pillows
-    common.add_box(
+    # Ba gối tựa phồng, xoay lệch nhau để bố cục tự nhiên hơn.
+    common.add_soft_cushion(
         "SofaPillow_Left",
         (0.34, 0.11, 0.32),
         (-0.70, 0.06, leg_h + 0.48),
         mat_pillow_a,
         rotation=(math.radians(-16.0), math.radians(12.0), math.radians(-18.0)),
-        bevel_width=0.035,
-        bevel_segments=2,
     )
-    common.add_box(
+    common.add_soft_cushion(
+        "SofaPillow_Center",
+        (0.35, 0.10, 0.30),
+        (-0.18, 0.06, leg_h + 0.38),
+        mat_cushion,
+        rotation=(math.radians(-13.0), math.radians(8.0), math.radians(-8.0)),
+    )
+    common.add_soft_cushion(
         "SofaPillow_Right",
         (0.34, 0.11, 0.32),
         (0.70, 0.06, leg_h + 0.48),
         mat_pillow_b,
         rotation=(math.radians(-16.0), math.radians(-12.0), math.radians(18.0)),
-        bevel_width=0.035,
-        bevel_segments=2,
     )
 
-    return common.save_and_export("sofa", "modern_sofa")
+    return common.save_and_export("sofa", "modern_sofa", preserve_materials=True)
 
 
 if __name__ == "__main__":

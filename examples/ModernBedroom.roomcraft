@@ -2,7 +2,7 @@
   "format": "RoomCraft3D",
   "schemaVersion": 1,
   "projectName": "ModernBedroom",
-  "nextObjectId": "15",
+  "nextObjectId": "21",
   "room": {
     "width": 5.0,
     "length": 6.0,
@@ -20,11 +20,11 @@
     "showWestWall": true,
     "showCeiling": false,
     "showGrid": true,
-    "showWindow": true
+    "showWindow": false
   },
   "objects": [
     {
-      "objectId": "8",
+      "objectId": "11",
       "assetId": "blender-carpet",
       "name": "Bedroom Carpet",
       "position": [-0.449999988, 0.00300000003, -0.349999994],
@@ -37,7 +37,7 @@
       }
     },
     {
-      "objectId": "9",
+      "objectId": "12",
       "assetId": "blender-modern-bed",
       "name": "Modern Bed",
       "position": [-0.699999988, 0.0, -1.77999997],
@@ -50,7 +50,7 @@
       }
     },
     {
-      "objectId": "10",
+      "objectId": "13",
       "assetId": "blender-wardrobe",
       "name": "Wardrobe",
       "position": [-2.0999999, 0.0, 1.14999998],
@@ -63,7 +63,7 @@
       }
     },
     {
-      "objectId": "11",
+      "objectId": "14",
       "assetId": "procedural-desk",
       "name": "Study Desk",
       "position": [1.48000002, 0.0, -2.5],
@@ -76,7 +76,7 @@
       }
     },
     {
-      "objectId": "12",
+      "objectId": "15",
       "assetId": "procedural-desk-lamp",
       "name": "Study Desk Lamp",
       "position": [1.91999996, 0.75, -2.57999992],
@@ -89,7 +89,7 @@
       }
     },
     {
-      "objectId": "13",
+      "objectId": "16",
       "assetId": "blender-gaming-chair",
       "name": "Study Chair",
       "position": [1.48000002, 0.0, -1.67999995],
@@ -102,12 +102,51 @@
       }
     },
     {
-      "objectId": "14",
+      "objectId": "17",
       "assetId": "blender-indoor-plant",
       "name": "Corner Plant",
       "position": [1.72000003, 0.0, 1.91999996],
       "rotationDegrees": [0.0, -25.0, 0.0],
       "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "18",
+      "assetId": "procedural-casement-window",
+      "name": "Bedroom Window",
+      "position": [-0.699999988, 1.36000001, -2.93499994],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.14999998, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "19",
+      "assetId": "procedural-panel-door",
+      "name": "Bedroom Door",
+      "position": [-2.43499994, 0.0, -0.430000007],
+      "rotationDegrees": [0.0, 90.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "20",
+      "assetId": "procedural-wall-art",
+      "name": "Bedroom Print",
+      "position": [1.51999998, 1.46000004, -2.94000006],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [0.74000001, 0.74000001, 1.0],
       "visible": true,
       "locked": false,
       "materialOverrides": {

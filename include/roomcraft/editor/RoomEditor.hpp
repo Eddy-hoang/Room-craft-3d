@@ -166,6 +166,7 @@ public:
     bool showGrid = false;
     bool showAxes = false;
     bool wireframeMode = false;
+    bool lightStudioBackdrop = true;
     bool showSelectedBBox = true;
     bool showMoveGizmo = true;
     bool showPerformanceInStatus = false;

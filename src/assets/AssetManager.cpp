@@ -64,8 +64,20 @@ bool AssetManager::buildCpuAssetFromEntry(const CatalogEntry& entry,
             case geometry::FurnitureType::Chair:       ok = geometry::FurnitureGenerator::createChair({}, model, outError); break;
             case geometry::FurnitureType::Bookshelf:   ok = geometry::FurnitureGenerator::createBookshelf({}, model, outError); break;
             case geometry::FurnitureType::DeskLamp:    ok = geometry::FurnitureGenerator::createDeskLamp({}, model, outError); break;
-            case geometry::FurnitureType::Vase:        ok = geometry::FurnitureGenerator::createVase({}, model, outError); break;
-            case geometry::FurnitureType::CurvedChair: ok = geometry::FurnitureGenerator::createCurvedChair({}, model, outError); break;
+            case geometry::FurnitureType::Vase:          ok = geometry::FurnitureGenerator::createVase({}, model, outError); break;
+            case geometry::FurnitureType::CurvedChair:   ok = geometry::FurnitureGenerator::createCurvedChair({}, model, outError); break;
+            case geometry::FurnitureType::TvConsole:     ok = geometry::FurnitureGenerator::createTvConsole(model, outError); break;
+            case geometry::FurnitureType::CoffeeTable:   ok = geometry::FurnitureGenerator::createCoffeeTable(model, outError); break;
+            case geometry::FurnitureType::WallArt:       ok = geometry::FurnitureGenerator::createWallArt(model, outError); break;
+            case geometry::FurnitureType::FloatingShelf: ok = geometry::FurnitureGenerator::createFloatingShelf(model, outError); break;
+            case geometry::FurnitureType::PictureWindow:
+            case geometry::FurnitureType::CasementWindow:
+            case geometry::FurnitureType::SlidingWindow:
+            case geometry::FurnitureType::FlushDoor:
+            case geometry::FurnitureType::PanelDoor:
+            case geometry::FurnitureType::SlidingDoor:
+                ok = geometry::FurnitureGenerator::createOpeningFixture(*entry.proceduralType, model, outError);
+                break;
             default:
                 if (outError != nullptr) *outError = "Unsupported procedural furniture type.";
                 return false;

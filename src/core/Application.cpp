@@ -559,11 +559,15 @@ bool Application::initEngineResources()
             selectBrowserAsset("procedural-desk", false);
         }
         m_roomEditor.initialize(m_assetManager, m_camera);
-        m_savedRoomCamera = m_camera;
-        m_hasSavedRoomCamera = true;
         if (m_config.mode == ApplicationMode::InteractiveApp) {
+            m_roomEditor.applyPresetImmediateForAutomation(
+                scene::ScenePresetType::JapandiLivingRoom, m_assetManager, m_camera);
+            m_roomEditor.getSelection().clearSelection();
+            m_roomEditor.setIsometricCamera(m_camera);
             loadUserPreferences();
         }
+        m_savedRoomCamera = m_camera;
+        m_hasSavedRoomCamera = true;
     }
 
     m_camera.setAspectRatio(static_cast<float>(m_framebuffer.getWidth()) /
@@ -1511,6 +1515,10 @@ void Application::renderProductMainMenuBar()
         }
         ImGui::Separator();
         if (ImGui::BeginMenu("Room Presets")) {
+            if (ImGui::MenuItem("Japandi Living Room (6 x 7 x 3 m)")) {
+                switchWorkspace(InteractiveWorkspace::RoomEditor);
+                m_roomEditor.requestPresetChange(scene::ScenePresetType::JapandiLivingRoom, m_assetManager, m_camera);
+            }
             if (ImGui::MenuItem("Modern Bedroom (5 x 6 x 3 m)")) {
                 switchWorkspace(InteractiveWorkspace::RoomEditor);
                 m_roomEditor.requestPresetChange(scene::ScenePresetType::ModernBedroom, m_assetManager, m_camera);
@@ -1648,6 +1656,10 @@ void Application::renderProductMainMenuBar()
         }
         ImGui::Separator();
         if (ImGui::BeginMenu("Room Presets")) {
+            if (ImGui::MenuItem("Japandi Living Room")) {
+                switchWorkspace(InteractiveWorkspace::RoomEditor);
+                m_roomEditor.requestPresetChange(scene::ScenePresetType::JapandiLivingRoom, m_assetManager, m_camera);
+            }
             if (ImGui::MenuItem("Modern Bedroom")) {
                 switchWorkspace(InteractiveWorkspace::RoomEditor);
                 m_roomEditor.requestPresetChange(scene::ScenePresetType::ModernBedroom, m_assetManager, m_camera);
@@ -1861,13 +1873,13 @@ void Application::renderAssetBrowserUi()
         ImGui::InputTextWithHint("##AssetSearch", "Search furniture...", m_browserSearchBuf.data(), m_browserSearchBuf.size());
 
         // Bộ lọc nguồn: All / Procedural / Blender Assets
-        if (ImGui::Selectable("All Assets (14)", m_browserSourceFilter == 0)) m_browserSourceFilter = 0;
+        if (ImGui::Selectable("All Assets", m_browserSourceFilter == 0)) m_browserSourceFilter = 0;
         if (ImGui::Selectable("Procedural (C++)", m_browserSourceFilter == 1)) m_browserSourceFilter = 1;
         if (ImGui::Selectable("Blender Assets (OBJ)", m_browserSourceFilter == 2)) m_browserSourceFilter = 2;
 
-        const char* catNames[] = {"All Categories", "Seating", "Tables", "Storage", "Lighting", "Beds", "Electronics", "Decor"};
+        const char* catNames[] = {"All Categories", "Seating", "Tables", "Storage", "Lighting", "Beds", "Electronics", "Decor", "Windows & Doors"};
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::Combo("##CategoryFilter", &m_browserCategoryFilter, catNames, 8);
+        ImGui::Combo("##CategoryFilter", &m_browserCategoryFilter, catNames, IM_ARRAYSIZE(catNames));
         ImGui::Separator();
 
         std::optional<assets::AssetSourceType> srcFilter;
@@ -3082,12 +3094,13 @@ bool Application::runM4IntegrationSuiteOnce()
     const int coveredResized = renderAndMeasureCoverage(cam, opts, mResized);
     report("TC-M4-06/25", "Room resize GPU sync & Camera Fit Room", resizeApplied && fitOk && coveredResized > 5000);
 
-    // TC-M4-24: Kiểm tra cả 3 Scene Presets render thực tế vào FBO
+    // TC-M4-24: Render từng preset và đối chiếu va chạm bằng hộp bao của mesh đã nạp.
     bool presetsOk = true;
     const scene::ScenePresetType presetList[] = {
         scene::ScenePresetType::ModernBedroom,
         scene::ScenePresetType::GamingWorkspace,
-        scene::ScenePresetType::MinimalistLivingRoom
+        scene::ScenePresetType::MinimalistLivingRoom,
+        scene::ScenePresetType::JapandiLivingRoom
     };
     for (auto p : presetList) {
         std::string pErr;
@@ -3095,17 +3108,30 @@ bool Application::runM4IntegrationSuiteOnce()
         cam.fitBoundingBox(testScene.getRoom().getExteriorBounds(), 1.20f);
         graphics::SceneRenderMetrics mp{};
         const int cov = renderAndMeasureCoverage(cam, opts, mp);
-        const bool oneOk = applied && (mp.totalObjects >= 7) && (cov > 5000);
+        const auto boundsLookup = [this](const std::string& id) -> math::BoundingBox {
+            const auto asset = m_assetManager.getOrLoadAsset(id, nullptr);
+            return asset ? asset->cpuData.localBounds : math::BoundingBox{};
+        };
+        const auto collisionReport = systems::CollisionSystem::validateScene(testScene, boundsLookup);
+        const bool allAssetsLoaded = std::all_of(testScene.getObjects().begin(), testScene.getObjects().end(),
+            [&boundsLookup](const auto& object) { return boundsLookup(object.assetId).isValid(); });
+        const bool oneOk = applied && allAssetsLoaded && !collisionReport.hasAnyIssues() &&
+                           (mp.totalObjects == testScene.getObjectCount()) && (cov > 5000);
         std::cout << "  [M4-Preset] " << scene::scenePresetTypeToString(p)
                   << " | objs=" << mp.totalObjects
                   << " | uniqueAssets=" << mp.uniqueAssetsUsed
                   << " | draws=" << mp.submittedDrawCalls
                   << " | tris=" << mp.submittedTriangles
                   << " | coveredPx=" << cov
+                  << " | overlaps=" << collisionReport.collisions.size()
+                  << " | outOfBounds=" << collisionReport.outOfBoundsObjectIds.size()
                   << " -> " << (oneOk ? "PASS" : "FAIL") << std::endl;
+        for (const auto& pair : collisionReport.collisions) {
+            std::cout << "    " << pair.nameA << " overlaps " << pair.nameB << std::endl;
+        }
         presetsOk &= oneOk;
     }
-    report("TC-M4-24", "All 3 Scene Presets (Bedroom, Gaming, Living) loaded & rendered in FBO", presetsOk);
+    report("TC-M4-24", "All 4 scene presets render and fit without overlaps", presetsOk);
 
     // TC-M4-27: Framebuffer resize
     const bool fboResizeOk = fbo.resize(960, 540) && fbo.isComplete() &&
@@ -3313,7 +3339,7 @@ bool Application::runM5IntegrationSuiteOnce()
         }
     }
     report("TC-M5-38", "Post-orbit FBO render & selected object cyan BoundingBox highlight pixels verified",
-           (metrics.visibleObjects == 7) && (cyanHighlightPixels > 20));
+           (metrics.visibleObjects == testScene.getObjectCount()) && (cyanHighlightPixels > 20));
 
     sceneRenderer.destroyGpuResources();
     fbo.destroy();
@@ -3383,7 +3409,8 @@ bool Application::runM6IntegrationSuiteOnce()
         if (entry.assetId.rfind("fixture-", 0) == 0 || entry.assetId == "tx-reload-test") continue;
         testThumb.getOrCreateThumbnail(entry.assetId, m_assetManager, m_meshShader, 256);
     }
-    const bool cacheReused = (testThumb.getTotalGenerations() == gensAfter14) && (testThumb.getCachedCount() == 14);
+    const bool cacheReused = (testThumb.getTotalGenerations() == gensAfter14) &&
+                             (testThumb.getCachedCount() == m_assetManager.getCatalog().getAllEntries().size());
 
     // Kiểm tra Cache Invalidation sau reloadAsset
     std::string reloadErr;
@@ -3394,10 +3421,11 @@ bool Application::runM6IntegrationSuiteOnce()
     const bool invalidatedOk = (sofaTexBefore != 0) && (sofaTexAfter != 0) &&
                                (testThumb.getTotalGenerations() == gensAfter14 + 1);
 
-    std::cout << "  [M6-Thumbnails] Generated 14/14 (256x256) in " << thumbTotalMs
-              << " ms (nonBlank=" << nonBlankThumbs << "/14, cacheCount=" << testThumb.getCachedCount() << ")" << std::endl;
-    report("TC-M6-16", "ThumbnailRenderer renders 14/14 non-blank 256x256 OpenGL FBO previews",
-           (validThumbs == 14) && (nonBlankThumbs == 14));
+    const int expectedThumbs = static_cast<int>(m_assetManager.getCatalog().getAllEntries().size());
+    std::cout << "  [M6-Thumbnails] Generated " << validThumbs << "/" << expectedThumbs << " (256x256) in " << thumbTotalMs
+              << " ms (nonBlank=" << nonBlankThumbs << "/" << expectedThumbs << ", cacheCount=" << testThumb.getCachedCount() << ")" << std::endl;
+    report("TC-M6-16", "ThumbnailRenderer renders all catalog non-blank 256x256 OpenGL FBO previews",
+           (validThumbs == expectedThumbs) && (nonBlankThumbs == expectedThumbs));
     report("TC-M6-17/18/34", "Thumbnail cache reuse, reload invalidation & OpenGL state restoration",
            cacheReused && invalidatedOk && glStateRestored);
 
@@ -3519,19 +3547,20 @@ bool Application::runM8IntegrationSuiteOnce()
     const bool saved14 = m_roomEditor.saveProjectToPathImmediate(projPath, m_assetManager, m_camera, &err);
     const std::size_t cacheBeforeReload = m_assetManager.getCachedAssetCount();
 
-    // Nạp lại 5 lần liên tiếp (M8-T30) và kiểm tra giữ nguyên toàn bộ 14 asset, IDs, overrides, lighting, camera & GPU cache reuse
-    bool repeatedOk = saved14 && (placedIds.size() == 14);
+    // Nạp lại 5 lần liên tiếp (M8-T30) và kiểm tra giữ nguyên toàn bộ catalog asset, IDs, overrides, lighting, camera & GPU cache reuse
+    const std::size_t expectedAssetCount = m_assetManager.getCatalog().getAllEntries().size();
+    bool repeatedOk = saved14 && (placedIds.size() == expectedAssetCount);
     for (int iter = 0; iter < 5 && repeatedOk; ++iter) {
         repeatedOk = m_roomEditor.openProjectImmediate(projPath, m_assetManager, m_camera, &err);
         if (!repeatedOk) break;
         const auto afterData = m_roomEditor.buildProjectData(m_camera);
-        repeatedOk = (afterData.objects.size() == 14) &&
+        repeatedOk = (afterData.objects.size() == expectedAssetCount) &&
                      (afterData.nextObjectId == beforeData.nextObjectId) &&
                      (std::fabs(afterData.room.width - 8.0f) < 1e-4f) &&
                      (std::fabs(afterData.room.length - 9.0f) < 1e-4f) &&
                      (afterData.renderSettings.msaaSampleIndex == 1) &&
                      (glm::length(m_camera.getPosition() - beforeData.camera.position) < 1e-4f);
-        for (std::size_t i = 0; i < 14 && repeatedOk; ++i) {
+        for (std::size_t i = 0; i < expectedAssetCount && repeatedOk; ++i) {
             const auto& a = beforeData.objects[i];
             const auto& b = afterData.objects[i];
             repeatedOk = (a.id == b.id) && (a.assetId == b.assetId) &&
@@ -4081,7 +4110,6 @@ bool Application::runM9CaptureEvidenceOnce()
 
     // 2. Gaming Workspace + xuất examples/GamingWorkspace.roomcraft
     m_roomEditor.applyPresetImmediateForAutomation(scene::ScenePresetType::GamingWorkspace, m_assetManager, m_camera);
-    m_roomEditor.setLightingPreset(graphics::LightingPreset::WarmInterior);
     m_roomEditor.getLightingSettings().shadowsEnabled = true;
     m_roomEditor.showGrid = false;
     m_roomEditor.getSelection().clearSelection();
@@ -4100,6 +4128,20 @@ bool Application::runM9CaptureEvidenceOnce()
     ok &= m_roomEditor.saveProjectToPathImmediate(examplesDir / "MinimalistLivingRoom.roomcraft", m_assetManager, m_camera);
     m_roomEditor.getNotifications().clear();
     ok &= captureFullWindowPng("03_minimalist_living_room.png");
+
+    // 3b. Japandi Living Room (Light Studio Isometric + Perspective) + xuất examples/JapandiLivingRoom.roomcraft
+    m_roomEditor.applyPresetImmediateForAutomation(scene::ScenePresetType::JapandiLivingRoom, m_assetManager, m_camera);
+    m_roomEditor.getLightingSettings().shadowsEnabled = true;
+    m_roomEditor.lightStudioBackdrop = true;
+    m_roomEditor.showGrid = false;
+    m_roomEditor.getSelection().clearSelection();
+    m_roomEditor.setIsometricCamera(m_camera);
+    m_roomEditor.getNotifications().clear();
+    ok &= m_roomEditor.saveProjectToPathImmediate(examplesDir / "JapandiLivingRoom.roomcraft", m_assetManager, m_camera);
+    m_roomEditor.getNotifications().clear();
+    ok &= captureFullWindowPng("03b_japandi_living_iso.png");
+    m_roomEditor.setPerspective3DCamera(m_camera);
+    ok &= captureFullWindowPng("03c_japandi_living_3d.png");
 
     // 4-7. Bốn Lighting Presets trên Modern Bedroom
     m_roomEditor.applyPresetImmediateForAutomation(scene::ScenePresetType::ModernBedroom, m_assetManager, m_camera);

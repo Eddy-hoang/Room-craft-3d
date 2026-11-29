@@ -26,7 +26,8 @@ enum class AssetCategory {
     Lighting,
     Beds,
     Electronics,
-    Decor
+    Decor,
+    WindowsAndDoors
 };
 
 inline const char* assetSourceTypeToString(AssetSourceType type)
@@ -44,6 +45,7 @@ inline const char* assetCategoryToString(AssetCategory category)
         case AssetCategory::Beds:        return "Beds";
         case AssetCategory::Electronics: return "Electronics";
         case AssetCategory::Decor:       return "Decor";
+        case AssetCategory::WindowsAndDoors: return "Windows & Doors";
         default:                         return "Other";
     }
 }
@@ -207,10 +209,25 @@ struct AssetData {
             } else if (part.name == "VaseBody_Revolution") {
                 mat.specularColor = glm::vec3(0.32f, 0.33f, 0.34f);
                 mat.shininess = 96.0f;
+            } else if (part.name.rfind("Glazing", 0) == 0) {
+                mat.specularColor = glm::vec3(0.30f, 0.36f, 0.42f);
+                mat.shininess = 120.0f;
+                mat.emissiveColor = glm::vec3(0.10f, 0.15f, 0.20f);
+            } else if (part.name == "OrbLamp") {
+                mat.specularColor = glm::vec3(0.08f);
+                mat.shininess = 24.0f;
+                mat.emissiveColor = glm::vec3(1.45f, 1.18f, 0.78f);
+            } else if (part.name == "TvScreen") {
+                mat.specularColor = glm::vec3(0.26f, 0.27f, 0.30f);
+                mat.shininess = 140.0f;
+            } else if (part.name.rfind("Canvas_", 0) == 0 || part.name.rfind("Art_", 0) == 0) {
+                mat.specularColor = glm::vec3(0.025f);
+                mat.shininess = 10.0f;
             } else if (part.name.rfind("Lamp", 0) == 0) {
                 if (part.name == "LampShade") {
                     mat.specularColor = glm::vec3(0.04f);
                     mat.shininess = 16.0f;
+                    mat.emissiveColor = glm::vec3(0.22f, 0.17f, 0.10f);
                 } else {
                     mat.specularColor = glm::vec3(0.58f, 0.50f, 0.34f);
                     mat.shininess = 160.0f;

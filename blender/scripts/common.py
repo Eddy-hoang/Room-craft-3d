@@ -153,7 +153,7 @@ def apply_planar_top_uv(mesh, width, depth):
     bm.free()
 
 
-def add_box(name, size, location, material, rotation=(0.0, 0.0, 0.0), bevel_width=0.0, bevel_segments=2, uv_scale=1.0):
+def add_box(name, size, location, material, rotation=(0.0, 0.0, 0.0), bevel_width=0.0, bevel_segments=2, uv_scale=1.0, bevel_profile=None):
     """Add a scaled, optionally beveled box in Blender Z-up space."""
     mesh = bpy.data.meshes.new(name + "_Mesh")
     obj = bpy.data.objects.new(name, mesh)
@@ -170,6 +170,7 @@ def add_box(name, size, location, material, rotation=(0.0, 0.0, 0.0), bevel_widt
             segments=bevel_segments,
             affect='EDGES',
             clamp_overlap=True,
+            **({"profile": bevel_profile} if bevel_profile is not None else {}),
         )
     bm.normal_update()
     bm.to_mesh(mesh)
@@ -180,6 +181,36 @@ def add_box(name, size, location, material, rotation=(0.0, 0.0, 0.0), bevel_widt
     obj.rotation_euler = Euler(rotation, 'XYZ')
     if material:
         obj.data.materials.append(material)
+    return obj
+
+
+def add_furniture_panel(name, size, location, material, bevel_width, bevel_segments=3, rotation=(0.0, 0.0, 0.0)):
+    """Pháp tuyến hướng từ lõi hộp ra mép bo, vuông góc trên mặt phẳng."""
+    obj = add_box(name, size, location, material, rotation=rotation, bevel_width=bevel_width,
+                  bevel_segments=bevel_segments, bevel_profile=0.5)
+    inner = [length / 2 - bevel_width for length in size]
+    normals = []
+    for vertex in obj.data.vertices:
+        core = Vector([max(-limit, min(limit, coord))
+                       for coord, limit in zip(vertex.co, inner)])
+        normals.append((vertex.co - core).normalized())
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    obj.data.normals_split_custom_set_from_vertices(normals)
+    return obj
+
+
+def add_soft_cushion(name, size, location, material, rotation=(0.0, 0.0, 0.0)):
+    # Lũy thừa nhỏ hơn 1 làm mặt cầu có dáng chữ nhật phồng, với các góc mềm.
+    obj = add_uv_sphere(name, 1.0, 24, 12, location, material)
+    for vertex in obj.data.vertices:
+        vertex.co = Vector(tuple(
+            math.copysign(abs(coord) ** exponent, coord) * extent * 0.5
+            for coord, extent, exponent in zip(vertex.co, size, (0.46, 0.55, 0.52))
+        ))
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    obj.rotation_euler = Euler(rotation, 'XYZ')
     return obj
 
 
@@ -266,7 +297,7 @@ def _ensure_relative_mtl_textures(mtl_path):
         f.writelines(new_lines)
 
 
-def save_and_export(model_folder, asset_filename_stem):
+def save_and_export(model_folder, asset_filename_stem, preserve_materials=False):
     """Save .blend source and export triangulated Y-up, Forward -Z OBJ + MTL."""
     os.makedirs(BLEND_SOURCE_DIR, exist_ok=True)
     out_dir = os.path.join(MODELS_EXPORT_DIR, model_folder)
@@ -275,6 +306,11 @@ def save_and_export(model_folder, asset_filename_stem):
     blend_path = os.path.join(BLEND_SOURCE_DIR, f"{asset_filename_stem}.blend")
     obj_path = os.path.join(out_dir, f"{asset_filename_stem}.obj")
     mtl_path = os.path.join(out_dir, f"{asset_filename_stem}.mtl")
+    # Hai mẫu G1 dùng bảng vật liệu đã hiệu chỉnh trực tiếp cho RoomCraft.
+    palette = None
+    if preserve_materials and os.path.isfile(mtl_path):
+        with open(mtl_path, "rb") as f:
+            palette = f.read()
 
     # Apply transforms cleanly so exported OBJ matches object positions identically
     for obj in bpy.context.scene.objects:
@@ -300,7 +336,11 @@ def save_and_export(model_folder, asset_filename_stem):
         up_axis='Y',
         path_mode='RELATIVE',
     )
-    _ensure_relative_mtl_textures(mtl_path)
+    if palette is None:
+        _ensure_relative_mtl_textures(mtl_path)
+    else:
+        with open(mtl_path, "wb") as f:
+            f.write(palette)
 
     print(
         f"[BLENDER-EXPORT] {asset_filename_stem}: "

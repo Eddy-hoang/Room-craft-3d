@@ -17,17 +17,17 @@ def build():
     mat_rug = common.create_material("ScandiRugWeave", (0.86, 0.82, 0.76, 1.0), roughness=0.92, texture_path=rug_tex)
 
     # Thin beveled rectangular rug (2.20m x 1.50m x 0.016m) with clean planar top UV
-    rug = common.add_box(
+    rug = common.add_furniture_panel(
         "MinimalistCarpet",
         (2.20, 1.50, 0.016),
         (0.0, 0.0, 0.008),
         mat_rug,
         bevel_width=0.006,
-        bevel_segments=1,
+        bevel_segments=3,
     )
     common.apply_planar_top_uv(rug.data, 2.20, 1.50)
 
-    return common.save_and_export("carpet", "minimalist_carpet")
+    return common.save_and_export("carpet", "minimalist_carpet", preserve_materials=True)
 
 
 if __name__ == "__main__":

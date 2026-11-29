@@ -40,6 +40,7 @@ bool ScenePresets::applyPreset(ScenePresetType preset,
     RoomSettings roomSettings;
     roomSettings.wallVisibilityMode = WallVisibilityMode::CutawayView;
     roomSettings.showGrid = true;
+    roomSettings.showWindow = false; // Cửa sổ của preset là đối tượng có thể chọn và chỉnh sửa.
 
     std::vector<PresetObjectSpec> specs;
 
@@ -67,7 +68,10 @@ bool ScenePresets::applyPreset(ScenePresetType preset,
                 // Ghế gaming quay mặt vào bàn học
                 {"blender-gaming-chair", "Study Chair",      { 1.48f, 0.000f, -1.68f}, {0.0f, 180.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
                 // Cây cảnh trang trí góc Đông-Nam (cách tường > 14 cm, không vượt biên)
-                {"blender-indoor-plant", "Corner Plant",     { 1.72f, 0.000f,  1.92f}, {0.0f, -25.0f, 0.0f}, {1.0f, 1.0f, 1.0f}}
+                {"blender-indoor-plant", "Corner Plant",     { 1.72f, 0.000f,  1.92f}, {0.0f, -25.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-casement-window", "Bedroom Window", {-0.70f, 1.36f, -2.935f}, {}, {1.15f, 1.0f, 1.0f}},
+                {"procedural-panel-door", "Bedroom Door", {-2.435f, 0.0f, -0.43f}, {0.0f, 90.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-wall-art", "Bedroom Print", {1.52f, 1.46f, -2.94f}, {}, {0.74f, 0.74f, 1.0f}}
             };
             break;
         }
@@ -95,7 +99,10 @@ bool ScenePresets::applyPreset(ScenePresetType preset,
                 // Kệ sách áp tường Tây (-X)
                 {"procedural-bookshelf",   "Bookshelf",        {-1.76f, 0.000f,  0.35f}, {0.0f,  90.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
                 // Cây cảnh góc Tây-Bắc (đồng bộ kích thước OBJ 0.89x1.08x0.87m -> cách tường & bàn > 12 cm)
-                {"blender-indoor-plant",   "Indoor Plant",     {-1.34f, 0.000f, -1.82f}, {0.0f,  15.0f, 0.0f}, {1.0f, 1.0f, 1.0f}}
+                {"blender-indoor-plant",   "Indoor Plant",     {-1.34f, 0.000f, -1.82f}, {0.0f,  15.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-sliding-window", "Workspace Window", {0.16f, 1.53f, -2.435f}, {}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-flush-door", "Workspace Door", {1.42f, 0.0f, -2.435f}, {}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-floating-shelf", "Workspace Wall Shelf", {-1.22f, 1.35f, -2.39f}, {}, {0.88f, 1.0f, 1.0f}}
             };
             break;
         }
@@ -113,16 +120,53 @@ bool ScenePresets::applyPreset(ScenePresetType preset,
                 {"blender-carpet",       "Living Room Carpet", { 0.10f, 0.003f, -0.15f}, {0.0f,   0.0f, 0.0f}, {1.45f, 1.00f, 1.45f}},
                 // Sofa dựa tường Bắc
                 {"blender-modern-sofa",  "Modern Sofa",        { 0.15f, 0.000f, -2.55f}, {0.0f,   0.0f, 0.0f}, {1.05f, 1.00f, 1.00f}},
-                // Bàn trà trung tâm trên thảm, cao 0.45m (0.75 * 0.60 = 0.45)
-                {"procedural-desk",      "Coffee Table",       { 0.15f, 0.000f, -0.70f}, {0.0f,   0.0f, 0.0f}, {0.90f, 0.60f, 0.82f}},
-                // Bình gốm đặt trên mặt bàn trà y = 0.45m
-                {"procedural-vase",      "Ceramic Vase",       { 0.30f, 0.450f, -0.72f}, {0.0f,   0.0f, 0.0f}, {1.10f, 1.10f, 1.10f}},
+                {"procedural-coffee-table", "Coffee Table",     { 0.15f, 0.000f, -0.70f}, {}, {1.0f, 1.0f, 1.0f}},
+                {"procedural-wall-art", "Living Room Print",    { 2.16f, 1.16f, -3.44f}, {}, {0.85f, 0.85f, 1.0f}},
                 // Đèn đứng cạnh phải sofa
                 {"blender-floor-lamp",   "Floor Lamp",         { 1.75f, 0.000f, -2.52f}, {0.0f, -20.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
                 // Kệ sách áp tường Tây (-X) cân giữa phòng
                 {"procedural-bookshelf", "Living Bookshelf",   {-2.76f, 0.000f,  0.15f}, {0.0f,  90.0f, 0.0f}, {1.15f, 1.00f, 1.00f}},
                 // Cây cảnh góc Tây-Bắc tạo điểm xanh mềm mại
-                {"blender-indoor-plant", "Living Room Plant",  {-2.15f, 0.000f, -2.55f}, {0.0f,  18.0f, 0.0f}, {1.05f, 1.05f, 1.05f}}
+                {"blender-indoor-plant", "Living Room Plant",  {-2.15f, 0.000f, -2.55f}, {0.0f,  18.0f, 0.0f}, {1.05f, 1.05f, 1.05f}},
+                {"procedural-picture-window", "Living Room Window", {0.15f, 1.21f, -3.435f}, {}, {1.30f, 1.12f, 1.0f}},
+                {"procedural-panel-door", "Living Room Door", {-2.935f, 0.0f, 1.92f}, {0.0f, 90.0f, 0.0f}, {1.0f, 1.0f, 1.0f}}
+            };
+            break;
+        }
+
+        case ScenePresetType::JapandiLivingRoom: {
+            // Phòng khách Studio Japandi ấm cúng: 6.0 x 7.0 x 3.0 m
+            // Sàn gỗ óc chó ấm, tường sơn hiệu ứng vữa kem, khung cửa gỗ và đèn cầu.
+            roomSettings.width = 6.0f;
+            roomSettings.length = 7.0f;
+            roomSettings.height = 3.0f;
+            roomSettings.floorColor = glm::vec4(0.50f, 0.37f, 0.26f, 1.0f); // Warm Walnut
+            roomSettings.wallColor = glm::vec4(0.87f, 0.83f, 0.77f, 1.0f);  // Warm Limewash Alabaster
+
+            specs = {
+                // Thảm dệt trung tâm phòng
+                {"blender-carpet",            "Woven Living Carpet", { 0.25f, 0.003f,  0.15f}, {0.0f,    0.0f, 0.0f}, {1.42f, 1.00f, 1.48f}},
+                // Sofa hiện đại đặt trước cửa sổ tường Bắc (-Z)
+                {"blender-modern-sofa",       "Modern Sofa",         { 0.25f, 0.000f, -2.52f}, {0.0f,    0.0f, 0.0f}, {1.08f, 1.00f, 1.00f}},
+                // Đèn đứng cạnh phải sofa
+                {"blender-floor-lamp",        "Warm Floor Lamp",     { 2.08f, 0.000f, -2.62f}, {0.0f,  -25.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
+                // Tranh trừu tượng treo tường Bắc phía Đông
+                {"procedural-wall-art",       "Framed Wall Art",     { 2.24f, 1.240f, -3.44f}, {0.0f,    0.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
+                // Tủ TV gỗ óc chó + Smart TV + đèn cầu phát sáng áp tường Tây (-X), quay mặt về +X
+                {"procedural-tv-console",     "TV Console & TV",     {-2.68f, 0.000f,  0.20f}, {0.0f,   90.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
+                // Kệ treo gỗ óc chó phía trên TV (y = 1.68 m)
+                {"procedural-floating-shelf", "Floating Wall Shelf", {-2.86f, 1.680f,  0.20f}, {0.0f,   90.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
+                // Cây xanh tán lớn góc Tây-Bắc giữa cửa sổ và tủ TV
+                {"blender-indoor-plant",      "Corner Plant",        {-2.26f, 0.000f, -2.62f}, {0.0f,   25.0f, 0.0f}, {1.12f, 1.24f, 1.12f}},
+                // Cây xanh thứ hai bên phải tủ TV (phía Nam tường Tây)
+                {"blender-indoor-plant",      "Accent Plant",        {-2.32f, 0.000f,  2.05f}, {0.0f,  -35.0f, 0.0f}, {0.92f, 1.08f, 0.92f}},
+                // Bàn trà gỗ sồi thấp kiểu Nhật ở trung tâm thảm
+                {"procedural-coffee-table",   "Japandi Coffee Table",{ 0.25f, 0.000f, -0.58f}, {0.0f,    0.0f, 0.0f}, {1.00f, 1.00f, 1.00f}},
+                // Hai ghế bành đối diện sofa qua bàn trà
+                {"procedural-chair",          "Accent Chair Left",   {-0.42f, 0.000f,  0.88f}, {0.0f,  162.0f, 0.0f}, {1.20f, 0.96f, 1.20f}},
+                {"procedural-chair",          "Accent Chair Right",  { 0.92f, 0.000f,  0.88f}, {0.0f, -162.0f, 0.0f}, {1.20f, 0.96f, 1.20f}},
+                {"procedural-picture-window", "Japandi Picture Window", {0.28f, 1.23f, -3.435f}, {}, {1.28f, 1.12f, 1.0f}},
+                {"procedural-sliding-door", "Japandi Sliding Door", {-2.23f, 0.0f, -3.435f}, {}, {1.0f, 1.0f, 1.0f}}
             };
             break;
         }

@@ -32,6 +32,7 @@ std::string RoomEditor::getActiveSceneDisplayName() const
         case scene::ScenePresetType::ModernBedroom:        return "Modern Bedroom";
         case scene::ScenePresetType::GamingWorkspace:      return "Gaming Workspace";
         case scene::ScenePresetType::MinimalistLivingRoom: return "Minimalist Living Room";
+        case scene::ScenePresetType::JapandiLivingRoom:    return "Japandi Living Room";
         default:                                           return "Room Design";
     }
 }
@@ -168,6 +169,7 @@ void RoomEditor::applyPresetImmediate(scene::ScenePresetType preset,
     if (preset == scene::ScenePresetType::ModernBedroom) presetName = "Modern Bedroom";
     else if (preset == scene::ScenePresetType::GamingWorkspace) presetName = "Gaming Workspace";
     else if (preset == scene::ScenePresetType::MinimalistLivingRoom) presetName = "Minimalist Living Room";
+    else if (preset == scene::ScenePresetType::JapandiLivingRoom) presetName = "Japandi Living Room";
     m_projectManager.resetForNewProject(presetName, false);
 
     m_roomDraft = m_scene.getRoom().getSettings();
@@ -182,6 +184,13 @@ void RoomEditor::applyPresetImmediate(scene::ScenePresetType preset,
     m_statusMessage = "Scene ready";
     m_notifications.push(NotificationLevel::Success, "Loaded " + presetName);
 
+    if (preset == scene::ScenePresetType::GamingWorkspace) {
+        setLightingPreset(graphics::LightingPreset::Evening);
+    } else if (preset == scene::ScenePresetType::JapandiLivingRoom) {
+        setLightingPreset(graphics::LightingPreset::WarmInterior);
+    } else {
+        setLightingPreset(graphics::LightingPreset::Daylight);
+    }
     setPerspective3DCamera(camera);
     m_projectManager.captureSavedBaseline(buildProjectData(camera));
 }
@@ -600,9 +609,34 @@ void RoomEditor::addFurnitureToScene(const std::string& assetId, assets::AssetMa
     // Nếu đang ở chế độ PreventInvalid, kiểm tra vị trí spawn trước khi thêm vào Scene
     scene::Transform spawnTr;
     spawnTr.position = systems::PlacementSystem::computeSpawnPosition(m_scene, *entry, m_gridSnapEnabled);
+    const auto boundsLookup = makeBoundsLookup(assetManager);
+    if (entry->category == assets::AssetCategory::WindowsAndDoors) {
+        const auto& room = m_scene.getRoom().getSettings();
+        const float maxX = (room.width - entry->defaultDimensions.x) * 0.5f - 0.005f;
+        const float wallZ = (entry->defaultDimensions.z - room.length) * 0.5f + 0.005f;
+        const float step = m_gridSnapEnabled ? room.gridSpacing : 0.25f;
+        // Tìm vị trí còn trống dọc tường Bắc, giữ lùi 5 mm để khung không chạm lưới tường.
+        scene::Transform candidate = spawnTr;
+        candidate.position.z = wallZ;
+        for (float x = 0.0f; x <= maxX; x += step) {
+            bool found = false;
+            const int sides = x == 0.0f ? 1 : 2;
+            for (int side = 0; side < sides; ++side) {
+                candidate.position.x = side == 0 ? x : -x;
+                const auto check = systems::CollisionSystem::validateCandidateObject(
+                    m_scene, scene::kInvalidObjectId, assetId, candidate, boundsLookup, m_collisionOptions);
+                if (!check.hasAnyIssue()) {
+                    spawnTr = candidate;
+                    found = true;
+                    break;
+                }
+            }
+            if (found) break;
+        }
+    }
     if (m_placementMode == systems::PlacementValidationMode::PreventInvalid) {
         const auto check = systems::CollisionSystem::validateCandidateObject(
-            m_scene, scene::kInvalidObjectId, assetId, spawnTr, makeBoundsLookup(assetManager), m_collisionOptions);
+            m_scene, scene::kInvalidObjectId, assetId, spawnTr, boundsLookup, m_collisionOptions);
         if (check.hasAnyIssue()) {
             const std::string msg = check.hasBoundaryViolation()
                                         ? "Placement blocked: " + check.boundary.formatSummary()
@@ -664,6 +698,7 @@ void RoomEditor::renderSceneToFramebuffer(assets::AssetManager& assetManager,
     opts.showSelectedBoundingBox = showSelectedBBox;
     opts.showMoveGizmo = showMoveGizmo && (m_interactionState.activeTool == systems::TransformMode::Move);
     opts.useStudioBackground = true;
+    opts.lightStudioBackdrop = lightStudioBackdrop;
     opts.useToneMapping = true;
     opts.activeGizmoAxis = (m_interactionState.phase == systems::InteractionPhase::Moving)
                                ? m_interactionState.axisConstraint
@@ -974,6 +1009,9 @@ void RoomEditor::renderToolbar(const PanelRect& rect,
             EditorTheme::toU32(tokens::kTextSecondary));
 
         if (ImGui::BeginPopup("##ToolbarPresetsPopup")) {
+            if (ImGui::MenuItem("Japandi Living Room (6x7x3 m)")) {
+                requestPresetChange(scene::ScenePresetType::JapandiLivingRoom, assetManager, camera);
+            }
             if (ImGui::MenuItem("Modern Bedroom (5x6x3 m)")) {
                 requestPresetChange(scene::ScenePresetType::ModernBedroom, assetManager, camera);
             }
@@ -1024,11 +1062,11 @@ void RoomEditor::renderFurnitureLibraryPanel(const PanelRect& rect,
     ImGui::InputTextWithHint("##LibSearch", "Search furniture...", m_librarySearchBuf.data(), m_librarySearchBuf.size());
 
     // Bộ lọc Category & Source
-    static constexpr const char* kCatItems[] = {"All Categories", "Seating", "Tables", "Storage", "Lighting", "Beds", "Electronics", "Decor"};
+    static constexpr const char* kCatItems[] = {"All Categories", "Seating", "Tables", "Storage", "Lighting", "Beds", "Electronics", "Decor", "Windows & Doors"};
     static constexpr const char* kSrcItems[] = {"All", "C++", "Blender"};
     const float srcW = 78.0f;
     ImGui::SetNextItemWidth(std::max(80.0f, ImGui::GetContentRegionAvail().x - srcW - 6.0f));
-    ImGui::Combo("##LibCat", &m_libraryCategoryFilter, kCatItems, 8);
+    ImGui::Combo("##LibCat", &m_libraryCategoryFilter, kCatItems, IM_ARRAYSIZE(kCatItems));
     ImGui::SameLine(0.0f, 6.0f);
     ImGui::SetNextItemWidth(srcW);
     ImGui::Combo("##LibSrc", &m_librarySourceFilter, kSrcItems, 3);
@@ -1265,10 +1303,17 @@ void RoomEditor::renderViewportOverlays(const PanelRect& rect, graphics::Camera&
     dl->AddText(ImVec2(vtMin.x + 9.0f, vtMin.y + (24.0f - vtSz.y) * 0.5f),
                 EditorTheme::toU32(tokens::kTextPrimary, 0.95f), viewTitle);
 
-    // 2. Góc trên-phải: Các nút gọn chuyển nhanh Solid/Wireframe & Grid
-    const float btnAreaW = 152.0f;
+    // 2. Góc trên-phải: Các nút gọn chuyển nhanh Studio Light/Dark, Solid/Wireframe & Grid
+    const float btnAreaW = 248.0f;
     ImGui::SetCursorScreenPos(ImVec2(rect.x + rect.width - btnAreaW - 12.0f, rect.y + 8.0f));
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.16f, 0.21f, 0.86f));
+    if (ImGui::Button(lightStudioBackdrop ? "Studio: Light" : "Studio: Dark", ImVec2(90.0f, 24.0f))) {
+        lightStudioBackdrop = !lightStudioBackdrop;
+    }
+    if (ImGui::IsItemHovered()) {
+        m_viewportInputCtx.viewportImageHovered = false;
+    }
+    ImGui::SameLine(0.0f, 6.0f);
     if (ImGui::Button(wireframeMode ? "Wireframe" : "Solid View", ImVec2(84.0f, 24.0f))) {
         wireframeMode = !wireframeMode;
         markSceneModified(false);

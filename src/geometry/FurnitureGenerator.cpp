@@ -6,6 +6,8 @@
 #include "roomcraft/geometry/PrimitiveGenerator.hpp"
 #include "roomcraft/geometry/RevolutionSurface.hpp"
 
+#include <algorithm>
+
 namespace roomcraft::geometry {
 
 namespace {
@@ -104,7 +106,7 @@ bool FurnitureGenerator::createDesk(const DeskParams& params, FurnitureModel& ou
     const float upperTopH = params.topThickness * 0.65f;
     const float lowerTopH = params.topThickness - upperTopH;
     MeshData topMesh;
-    if (!PrimitiveGenerator::createCuboid(params.width, upperTopH, params.depth, topMesh, outError)) {
+    if (!PrimitiveGenerator::createRoundedCuboid(params.width, upperTopH, params.depth, 0.012f, 3, topMesh, outError)) {
         return false;
     }
     model.parts.push_back({"Tabletop", std::move(topMesh), scene::Transform({0.0f, legHeight + lowerTopH, 0.0f}), oakTop});
@@ -173,7 +175,7 @@ bool FurnitureGenerator::createDesk(const DeskParams& params, FurnitureModel& ou
         const float drawerZ = 0.01f;
 
         MeshData drawerBody;
-        if (!PrimitiveGenerator::createCuboid(drawerW, drawerH, drawerD, drawerBody, outError)) {
+        if (!PrimitiveGenerator::createRoundedCuboid(drawerW, drawerH, drawerD, 0.005f, 1, drawerBody, outError)) {
             return false;
         }
         model.parts.push_back({"DrawerBody", std::move(drawerBody), scene::Transform({drawerX, drawerY, drawerZ}), drawerOak});
@@ -212,8 +214,9 @@ bool FurnitureGenerator::createChair(const ChairParams& params, FurnitureModel& 
         return failWith(outError, "Chair legRadius is too large relative to seat dimensions.");
     }
 
-    const float seatThickness = 0.045f;
-    const float legHeight = params.seatHeight - seatThickness;
+    const float seatWoodThickness = 0.026f;
+    const float cushionThickness = 0.030f;
+    const float legHeight = params.seatHeight - seatWoodThickness - cushionThickness;
     if (legHeight < 0.15f) {
         return failWith(outError, "Chair seatHeight is too small.");
     }
@@ -224,13 +227,16 @@ bool FurnitureGenerator::createChair(const ChairParams& params, FurnitureModel& 
 
     const glm::vec4 woodLight{0.72f, 0.56f, 0.38f, 1.0f};
     const glm::vec4 woodDark{0.48f, 0.35f, 0.23f, 1.0f};
+    const glm::vec4 cushionCream{0.89f, 0.86f, 0.80f, 1.0f};
 
-    // 1. Mặt ngồi (Cuboid)
-    MeshData seatMesh;
-    if (!PrimitiveGenerator::createCuboid(params.width, seatThickness, params.depth, seatMesh, outError)) {
+    // 1. Khung mặt ngồi gỗ bo tròn + đệm ngồi vải kem bo mềm phía trên
+    MeshData seatMesh, cushionMesh;
+    if (!PrimitiveGenerator::createRoundedCuboid(params.width, seatWoodThickness, params.depth, 0.012f, 2, seatMesh, outError) ||
+        !PrimitiveGenerator::createRoundedCuboid(params.width - 0.03f, cushionThickness, params.depth - 0.03f, 0.014f, 3, cushionMesh, outError)) {
         return false;
     }
     model.parts.push_back({"Seat", std::move(seatMesh), scene::Transform({0.0f, legHeight, 0.0f}), woodLight});
+    model.parts.push_back({"SeatCushion", std::move(cushionMesh), scene::Transform({0.0f, legHeight + seatWoodThickness, 0.0f}), cushionCream});
 
     // 2. Bốn chân ghế (Cylinder)
     MeshData legProto;
@@ -259,11 +265,11 @@ bool FurnitureGenerator::createChair(const ChairParams& params, FurnitureModel& 
     model.parts.push_back({"BackPost_Left", postProto, scene::Transform({-insetX, params.seatHeight, -insetZ}), woodDark});
     model.parts.push_back({"BackPost_Right", postProto, scene::Transform({ insetX, params.seatHeight, -insetZ}), woodDark});
 
-    // 4. Hai thanh tựa ngang (Cuboid)
+    // 4. Hai thanh tựa ngang bo tròn cạnh
     const float slatWidth = params.width - 0.02f;
     const float slatHeight = params.backrestHeight * 0.26f;
     MeshData slatProto;
-    if (!PrimitiveGenerator::createCuboid(slatWidth, slatHeight, 0.028f, slatProto, outError)) {
+    if (!PrimitiveGenerator::createRoundedCuboid(slatWidth, slatHeight, 0.028f, 0.010f, 2, slatProto, outError)) {
         return false;
     }
     model.parts.push_back({"BackSlat_Lower",
@@ -314,7 +320,7 @@ bool FurnitureGenerator::createBookshelf(const BookshelfParams& params, Furnitur
 
     // 1. Hai vách đứng trái/phải
     MeshData sidePanel;
-    if (!PrimitiveGenerator::createCuboid(params.panelThickness, params.height, params.depth, sidePanel, outError)) {
+    if (!PrimitiveGenerator::createRoundedCuboid(params.panelThickness, params.height, params.depth, 0.004f, 2, sidePanel, outError)) {
         return false;
     }
     const float sideX = (params.width - params.panelThickness) * 0.5f;
@@ -348,7 +354,7 @@ bool FurnitureGenerator::createBookshelf(const BookshelfParams& params, Furnitur
     // 4. Vòng lặp sinh các tầng kệ ngang đều nhau từ chân đế lên đỉnh
     const float shelfDepth = params.depth - backThickness;
     MeshData shelfProto;
-    if (!PrimitiveGenerator::createCuboid(innerWidth, params.panelThickness, shelfDepth, shelfProto, outError)) {
+    if (!PrimitiveGenerator::createRoundedCuboid(innerWidth, params.panelThickness, shelfDepth, 0.003f, 1, shelfProto, outError)) {
         return false;
     }
 
@@ -464,7 +470,8 @@ bool FurnitureGenerator::createDeskLamp(const DeskLampParams& params, FurnitureM
 
     // 1. Đế đèn hình trụ (Cylinder đặt tại y = 0)
     MeshData baseMesh;
-    if (!PrimitiveGenerator::createCylinder(params.baseRadius, params.baseHeight, params.radialSegments, true, baseMesh, outError)) {
+    if (!PrimitiveGenerator::createFrustum(params.baseRadius, params.baseRadius * 0.88f, params.baseHeight,
+                                           params.radialSegments, true, true, baseMesh, outError)) {
         return false;
     }
     model.parts.push_back({"LampBase", std::move(baseMesh), scene::Transform({0.0f, 0.0f, 0.0f}), metalDark});
@@ -521,8 +528,8 @@ bool FurnitureGenerator::createVase(const VaseParams& params, FurnitureModel& ou
     // Đường cong biên Bézier bậc 3 (X = bán kính r(t), Y = chiều cao y(t)) tạo dáng bình gốm cổ điển
     const BezierCurve profileCurve(
         glm::vec3(params.baseRadius,  0.0f,                  0.0f),
-        glm::vec3(params.bellyRadius, params.height * 0.35f, 0.0f),
-        glm::vec3(params.neckRadius,  params.height * 0.78f, 0.0f),
+        glm::vec3(params.bellyRadius, params.height * 0.25f, 0.0f),
+        glm::vec3(params.neckRadius,  params.height * 0.88f, 0.0f),
         glm::vec3(params.rimRadius,   params.height,         0.0f)
     );
 
@@ -594,9 +601,9 @@ bool FurnitureGenerator::createCurvedChair(const CurvedChairParams& params, Furn
         model.parts.push_back({legNames[i], legProto, scene::Transform(legPos[i]), legColor});
     }
 
-    // 2. Đệm ngồi (Cuboid)
+    // 2. Đệm ngồi bo mềm, vẫn đặt vừa trên bốn chân.
     MeshData seatMesh;
-    if (!PrimitiveGenerator::createCuboid(params.width, seatThickness, params.depth, seatMesh, outError)) {
+    if (!PrimitiveGenerator::createRoundedCuboid(params.width, seatThickness, params.depth, 0.016f, 3, seatMesh, outError)) {
         return false;
     }
     model.parts.push_back({"SeatCushion", std::move(seatMesh), scene::Transform({0.0f, legHeight, 0.0f}), cushionColor});
@@ -618,6 +625,295 @@ bool FurnitureGenerator::createCurvedChair(const CurvedChairParams& params, Furn
     if (!model.validate(outError)) {
         return false;
     }
+    outModel = std::move(model);
+    return true;
+}
+
+bool FurnitureGenerator::createTvConsole(FurnitureModel& outModel, std::string* outError)
+{
+    FurnitureModel model;
+    model.name = "TV Console & Smart TV";
+    model.type = FurnitureType::TvConsole;
+
+    const glm::vec4 walnutDark{0.34f, 0.24f, 0.17f, 1.0f};
+    const glm::vec4 walnutMid{0.44f, 0.32f, 0.22f, 1.0f};
+    const glm::vec4 walnutFront{0.52f, 0.39f, 0.28f, 1.0f};
+    const glm::vec4 tvBezel{0.10f, 0.10f, 0.11f, 1.0f};
+    const glm::vec4 tvScreen{0.05f, 0.055f, 0.065f, 1.0f};
+    const glm::vec4 orbGlow{1.0f, 0.94f, 0.82f, 1.0f};
+    const glm::vec4 bookCream{0.86f, 0.83f, 0.77f, 1.0f};
+    const glm::vec4 bookSlate{0.34f, 0.40f, 0.46f, 1.0f};
+
+    constexpr float kW = 1.88f;
+    constexpr float kD = 0.44f;
+    constexpr float kLegH = 0.08f;
+    constexpr float kCabH = 0.34f;
+    constexpr float kTopY = kLegH + kCabH; // 0.42 m
+
+    // 1. Chân tủ âm thanh mảnh
+    MeshData plinth;
+    if (!PrimitiveGenerator::createCuboid(kW - 0.16f, kLegH, kD - 0.10f, plinth, outError)) return false;
+    model.parts.push_back({"Plinth", std::move(plinth), scene::Transform({0.0f, 0.0f, 0.0f}), walnutDark});
+
+    // 2. Thân tủ gỗ óc chó bo cạnh nhẹ, chia khoang mở bên trái + 2 ngăn kéo bên phải
+    MeshData cabBody;
+    if (!PrimitiveGenerator::createRoundedCuboid(kW, kCabH, kD, 0.014f, 2, cabBody, outError)) return false;
+    model.parts.push_back({"CabinetBody", std::move(cabBody), scene::Transform({0.0f, kLegH, 0.0f}), walnutMid});
+
+    // Mặt trước 2 ngăn kéo giữa & phải bo cạnh mềm
+    MeshData drawerFront;
+    if (!PrimitiveGenerator::createRoundedCuboid(0.56f, kCabH - 0.06f, 0.022f, 0.006f, 2, drawerFront, outError)) return false;
+    model.parts.push_back({"Drawer_Center", drawerFront, scene::Transform({ 0.02f, kLegH + 0.03f, kD * 0.5f + 0.011f}), walnutFront});
+    model.parts.push_back({"Drawer_Right",  drawerFront, scene::Transform({ 0.61f, kLegH + 0.03f, kD * 0.5f + 0.011f}), walnutFront});
+
+    // Khoang mở bên trái có chồng sách decor
+    MeshData shelfRecess;
+    if (!PrimitiveGenerator::createCuboid(0.54f, kCabH - 0.08f, 0.025f, shelfRecess, outError)) return false;
+    model.parts.push_back({"OpenShelf", std::move(shelfRecess), scene::Transform({-0.60f, kLegH + 0.04f, kD * 0.5f + 0.008f}), walnutDark});
+
+    MeshData book1, book2;
+    if (!PrimitiveGenerator::createCuboid(0.26f, 0.040f, 0.18f, book1, outError) ||
+        !PrimitiveGenerator::createCuboid(0.22f, 0.036f, 0.16f, book2, outError)) return false;
+    model.parts.push_back({"Book_1", std::move(book1), scene::Transform({-0.62f, kLegH + 0.05f, kD * 0.5f - 0.04f}), bookCream});
+    model.parts.push_back({"Book_2", std::move(book2), scene::Transform({-0.63f, kLegH + 0.09f, kD * 0.5f - 0.04f}), bookSlate});
+
+    // 3. Smart TV viền siêu mỏng đặt giữa mặt tủ
+    MeshData tvStandBase, tvStandNeck, tvFrame, tvPanel;
+    if (!PrimitiveGenerator::createCuboid(0.42f, 0.018f, 0.18f, tvStandBase, outError) ||
+        !PrimitiveGenerator::createCuboid(0.10f, 0.10f, 0.04f, tvStandNeck, outError) ||
+        !PrimitiveGenerator::createRoundedCuboid(1.26f, 0.72f, 0.032f, 0.006f, 2, tvFrame, outError) ||
+        !PrimitiveGenerator::createCuboid(1.22f, 0.68f, 0.008f, tvPanel, outError)) return false;
+    model.parts.push_back({"TvStandBase", std::move(tvStandBase), scene::Transform({0.0f, kTopY, -0.02f}), tvBezel});
+    model.parts.push_back({"TvStandNeck", std::move(tvStandNeck), scene::Transform({0.0f, kTopY + 0.018f, -0.04f}), tvBezel});
+    model.parts.push_back({"TvFrame",     std::move(tvFrame),     scene::Transform({0.0f, kTopY + 0.10f, -0.04f}), tvBezel});
+    model.parts.push_back({"TvScreen",    std::move(tvPanel),     scene::Transform({0.0f, kTopY + 0.12f, -0.020f}), tvScreen});
+
+    // 4. Đèn cầu thủy tinh mờ phát sáng ấm đặt góc phải mặt tủ TV (giống ảnh mẫu Japandi)
+    MeshData orbMesh;
+    if (!PrimitiveGenerator::createSphere(0.088f, 20, 14, orbMesh, outError)) return false;
+    model.parts.push_back({"OrbLamp", std::move(orbMesh), scene::Transform({0.74f, kTopY, 0.04f}), orbGlow});
+
+    // 5. Chậu gốm nhỏ đặt góc trái mặt tủ TV
+    MeshData miniPot;
+    if (!PrimitiveGenerator::createCylinder(0.068f, 0.12f, 18, true, miniPot, outError)) return false;
+    model.parts.push_back({"VaseBody_Revolution", std::move(miniPot), scene::Transform({-0.76f, kTopY, 0.02f}), bookCream});
+
+    model.recomputeBoundingBox();
+    if (!model.validate(outError)) return false;
+    outModel = std::move(model);
+    return true;
+}
+
+bool FurnitureGenerator::createCoffeeTable(FurnitureModel& outModel, std::string* outError)
+{
+    FurnitureModel model;
+    model.name = "Japandi Coffee Table";
+    model.type = FurnitureType::CoffeeTable;
+
+    const glm::vec4 lightOak{0.78f, 0.65f, 0.50f, 1.0f};
+    const glm::vec4 oakEdge{0.70f, 0.57f, 0.42f, 1.0f};
+    const glm::vec4 bookWhite{0.91f, 0.89f, 0.85f, 1.0f};
+    const glm::vec4 ceramicTone{0.83f, 0.78f, 0.72f, 1.0f};
+
+    constexpr float kW = 1.24f;
+    constexpr float kD = 0.68f;
+    constexpr float kH = 0.38f;
+    constexpr float kTopT = 0.036f;
+
+    // 1. Bốn chân tròn gỗ sồi thanh mảnh
+    MeshData legMesh;
+    if (!PrimitiveGenerator::createCylinder(0.022f, kH - kTopT, 14, true, legMesh, outError)) return false;
+    const float lx = kW * 0.5f - 0.12f;
+    const float lz = kD * 0.5f - 0.10f;
+    model.parts.push_back({"Leg_FL", legMesh, scene::Transform({-lx, 0.0f,  lz}), oakEdge});
+    model.parts.push_back({"Leg_FR", legMesh, scene::Transform({ lx, 0.0f,  lz}), oakEdge});
+    model.parts.push_back({"Leg_BL", legMesh, scene::Transform({-lx, 0.0f, -lz}), oakEdge});
+    model.parts.push_back({"Leg_BR", legMesh, scene::Transform({ lx, 0.0f, -lz}), oakEdge});
+
+    // 2. Đợt kệ dưới mỏng kiểu Nhật + mặt bàn trên bo tròn mềm mại
+    MeshData lowerShelf, topSlab;
+    if (!PrimitiveGenerator::createRoundedCuboid(kW - 0.14f, 0.024f, kD - 0.12f, 0.008f, 2, lowerShelf, outError) ||
+        !PrimitiveGenerator::createRoundedCuboid(kW, kTopT, kD, 0.014f, 3, topSlab, outError)) return false;
+    model.parts.push_back({"LowerShelf", std::move(lowerShelf), scene::Transform({0.0f, 0.12f, 0.0f}), oakEdge});
+    model.parts.push_back({"Tabletop",   std::move(topSlab),    scene::Transform({0.0f, kH - kTopT, 0.0f}), lightOak});
+
+    // 3. Sách nghệ thuật & tách gốm nhỏ trang trí mặt bàn
+    MeshData artBook, cupMesh;
+    if (!PrimitiveGenerator::createCuboid(0.28f, 0.026f, 0.22f, artBook, outError) ||
+        !PrimitiveGenerator::createCylinder(0.048f, 0.082f, 16, true, cupMesh, outError)) return false;
+    model.parts.push_back({"Book_1", std::move(artBook), scene::Transform({-0.22f, kH, 0.04f}, {0.0f, 12.0f, 0.0f}), bookWhite});
+    model.parts.push_back({"VaseBody_Revolution", std::move(cupMesh), scene::Transform({0.24f, kH, -0.05f}), ceramicTone});
+
+    model.recomputeBoundingBox();
+    if (!model.validate(outError)) return false;
+    outModel = std::move(model);
+    return true;
+}
+
+bool FurnitureGenerator::createWallArt(FurnitureModel& outModel, std::string* outError)
+{
+    FurnitureModel model;
+    model.name = "Framed Wall Art";
+    model.type = FurnitureType::WallArt;
+
+    const glm::vec4 oakFrame{0.62f, 0.49f, 0.36f, 1.0f};
+    const glm::vec4 canvasBg{0.89f, 0.87f, 0.82f, 1.0f};
+    const glm::vec4 shapeSand{0.76f, 0.70f, 0.62f, 1.0f};
+    const glm::vec4 shapeCharcoal{0.20f, 0.20f, 0.21f, 1.0f};
+    const glm::vec4 shapeClay{0.68f, 0.50f, 0.40f, 1.0f};
+
+    constexpr float kW = 0.86f;
+    constexpr float kH = 1.14f;
+    constexpr float kD = 0.036f;
+    constexpr float kFt = 0.032f;
+
+    // 1. Khung gỗ sồi 4 cạnh + nền toan canvas
+    MeshData fTop, fSide, canvas;
+    if (!PrimitiveGenerator::createRoundedCuboid(kW, kFt, kD, 0.005f, 2, fTop, outError) ||
+        !PrimitiveGenerator::createRoundedCuboid(kFt, kH - kFt * 2.0f, kD, 0.005f, 2, fSide, outError) ||
+        !PrimitiveGenerator::createCuboid(kW - kFt * 2.0f, kH - kFt * 2.0f, 0.014f, canvas, outError)) return false;
+
+    model.parts.push_back({"Frame_Bottom", fTop,  scene::Transform({0.0f, 0.0f, 0.0f}), oakFrame});
+    model.parts.push_back({"Frame_Top",    fTop,  scene::Transform({0.0f, kH - kFt, 0.0f}), oakFrame});
+    model.parts.push_back({"Frame_Left",   fSide, scene::Transform({-kW * 0.5f + kFt * 0.5f, kFt, 0.0f}), oakFrame});
+    model.parts.push_back({"Frame_Right",  fSide, scene::Transform({ kW * 0.5f - kFt * 0.5f, kFt, 0.0f}), oakFrame});
+    model.parts.push_back({"Canvas_Base",  std::move(canvas), scene::Transform({0.0f, kFt, -0.004f}), canvasBg});
+
+    // 2. Bố cục hình học trừu tượng Bauhaus/Japandi nổi nhẹ trên mặt toan
+    MeshData block1, block2, block3;
+    if (!PrimitiveGenerator::createCuboid(0.36f, 0.52f, 0.006f, block1, outError) ||
+        !PrimitiveGenerator::createCuboid(0.28f, 0.34f, 0.007f, block2, outError) ||
+        !PrimitiveGenerator::createCuboid(0.22f, 0.26f, 0.008f, block3, outError)) return false;
+    model.parts.push_back({"Art_Sand",     std::move(block1), scene::Transform({-0.14f, 0.38f, 0.005f}), shapeSand});
+    model.parts.push_back({"Art_Clay",     std::move(block2), scene::Transform({ 0.16f, 0.24f, 0.006f}), shapeClay});
+    model.parts.push_back({"Art_Charcoal", std::move(block3), scene::Transform({-0.06f, 0.16f, 0.007f}), shapeCharcoal});
+
+    model.recomputeBoundingBox();
+    if (!model.validate(outError)) return false;
+    outModel = std::move(model);
+    return true;
+}
+
+bool FurnitureGenerator::createFloatingShelf(FurnitureModel& outModel, std::string* outError)
+{
+    FurnitureModel model;
+    model.name = "Floating Wall Shelf";
+    model.type = FurnitureType::FloatingShelf;
+
+    const glm::vec4 walnut{0.44f, 0.32f, 0.22f, 1.0f};
+    const glm::vec4 walnutDark{0.34f, 0.24f, 0.17f, 1.0f};
+    const glm::vec4 ceramic{0.88f, 0.85f, 0.80f, 1.0f};
+    const glm::vec4 sage{0.42f, 0.54f, 0.38f, 1.0f};
+
+    constexpr float kW = 1.28f;
+    constexpr float kD = 0.20f;
+
+    // 1. Thanh kệ gỗ óc chó bo cạnh + gờ hậu gắn tường
+    MeshData ledge, backLip;
+    if (!PrimitiveGenerator::createRoundedCuboid(kW, 0.036f, kD, 0.009f, 2, ledge, outError) ||
+        !PrimitiveGenerator::createRoundedCuboid(kW, 0.12f, 0.022f, 0.004f, 2, backLip, outError)) return false;
+    model.parts.push_back({"ShelfLedge", std::move(ledge), scene::Transform({0.0f, 0.0f, 0.0f}), walnut});
+    model.parts.push_back({"ShelfBack",  std::move(backLip), scene::Transform({0.0f, 0.036f, -kD * 0.5f + 0.011f}), walnutDark});
+
+    // 2. Đồ decor nhỏ: bình gốm + chậu cây mini
+    MeshData miniVase, miniPlant;
+    if (!PrimitiveGenerator::createCylinder(0.042f, 0.14f, 16, true, miniVase, outError) ||
+        !PrimitiveGenerator::createSphere(0.055f, 14, 10, miniPlant, outError)) return false;
+    model.parts.push_back({"VaseBody_Revolution", std::move(miniVase), scene::Transform({ 0.34f, 0.036f, 0.01f}), ceramic});
+    model.parts.push_back({"DecorPlant",          std::move(miniPlant), scene::Transform({-0.36f, 0.036f, 0.01f}), sage});
+
+    model.recomputeBoundingBox();
+    if (!model.validate(outError)) return false;
+    outModel = std::move(model);
+    return true;
+}
+
+bool FurnitureGenerator::createOpeningFixture(FurnitureType type, FurnitureModel& outModel, std::string* outError)
+{
+    FurnitureModel model;
+    model.type = type;
+    float width, height;
+    switch (type) {
+        case FurnitureType::PictureWindow:  model.name = "Picture Window";  width = 1.80f; height = 1.10f; break;
+        case FurnitureType::CasementWindow: model.name = "Casement Window"; width = 1.40f; height = 1.10f; break;
+        case FurnitureType::SlidingWindow:  model.name = "Sliding Window";  width = 1.55f; height = 0.95f; break;
+        case FurnitureType::FlushDoor:      model.name = "Flush Door";      width = 0.92f; height = 2.12f; break;
+        case FurnitureType::PanelDoor:      model.name = "Panel Door";      width = 0.96f; height = 2.16f; break;
+        case FurnitureType::SlidingDoor:    model.name = "Sliding Door";    width = 1.12f; height = 2.18f; break;
+        default: return failWith(outError, "Invalid window or door type.");
+    }
+    const bool window = isWindowType(type);
+    const bool slidingDoor = type == FurnitureType::SlidingDoor;
+    const glm::vec4 oak{0.63f, 0.46f, 0.30f, 1.0f};
+    const glm::vec4 cream{0.84f, 0.80f, 0.74f, 1.0f};
+    const glm::vec4 charcoal{0.16f, 0.19f, 0.21f, 1.0f};
+    const glm::vec4 blue{0.51f, 0.69f, 0.79f, 1.0f};
+    const glm::vec4 hardware{0.32f, 0.30f, 0.27f, 1.0f};
+    const glm::vec4 frame = type == FurnitureType::PanelDoor || type == FurnitureType::CasementWindow ? cream :
+                            type == FurnitureType::PictureWindow || slidingDoor ? oak : charcoal;
+    constexpr float frameWidth = 0.052f;
+    constexpr float frameDepth = 0.12f;
+    const float jambX = (width - frameWidth) * 0.5f;
+    const auto part = [&](const char* name, glm::vec3 size, glm::vec3 origin, const glm::vec4& color) {
+        MeshData mesh;
+        const float bevel = std::min(0.004f, 0.25f * std::min({size.x, size.y, size.z}));
+        if (!PrimitiveGenerator::createRoundedCuboid(size.x, size.y, size.z, bevel, 2, mesh, outError)) {
+            return false;
+        }
+        model.parts.push_back({name, std::move(mesh), scene::Transform(origin), color});
+        return true;
+    };
+
+    if (window) {
+        const float innerW = width - 2.0f * frameWidth;
+        const float innerH = height - 2.0f * frameWidth;
+        if (!part("Sill", {width, frameWidth, frameDepth}, {}, frame) ||
+            !part("Head", {width, frameWidth, frameDepth}, {0.0f, height - frameWidth, 0.0f}, frame) ||
+            !part("LeftJamb", {frameWidth, innerH, frameDepth}, {-jambX, frameWidth, 0.0f}, frame) ||
+            !part("RightJamb", {frameWidth, innerH, frameDepth}, {jambX, frameWidth, 0.0f}, frame)) return false;
+
+        if (type == FurnitureType::PictureWindow) {
+            if (!part("Glazing", {innerW, innerH, 0.014f}, {0.0f, frameWidth, 0.0f}, blue)) return false;
+        } else {
+            // Cửa trượt có hai cánh lệch chiều sâu, cửa mở quay có hai cánh trên cùng mặt phẳng.
+            const bool sliding = type == FurnitureType::SlidingWindow;
+            const float paneOffset = innerW * 0.25f;
+            const float trackOffset = sliding ? 0.023f : 0.0f;
+            if (!part("GlazingLeft", {innerW * 0.5f, innerH, 0.014f},
+                      {-paneOffset, frameWidth, -trackOffset}, blue) ||
+                !part("GlazingRight", {innerW * 0.5f, innerH, 0.014f},
+                      {paneOffset, frameWidth, trackOffset}, {0.61f, 0.76f, 0.84f, 1.0f}) ||
+                !part("MeetingStile", {0.046f, innerH, 0.038f}, {0.0f, frameWidth, trackOffset}, frame) ||
+                !part("WindowLatch", {0.022f, 0.10f, 0.018f}, {0.018f, height * 0.48f, 0.049f}, hardware)) return false;
+            if (!sliding && !part("Crossbar", {innerW, 0.026f, 0.032f}, {0.0f, height * 0.63f, 0.0f}, frame)) return false;
+        }
+    } else if (slidingDoor) {
+        if (!part("Track", {width, 0.045f, frameDepth}, {0.0f, height - 0.045f, 0.0f}, charcoal) ||
+            !part("SlidingLeaf", {width - 0.14f, height - 0.12f, 0.055f}, {0.0f, 0.0f, 0.016f}, oak)) return false;
+        for (const float x : {-0.32f, -0.16f, 0.0f, 0.16f, 0.32f}) {
+            if (!part("VerticalSlat", {0.025f, height - 0.22f, 0.015f}, {x, 0.05f, 0.046f}, frame)) return false;
+        }
+        if (!part("Pull", {0.032f, 0.19f, 0.021f}, {0.425f, 0.94f, 0.049f}, hardware)) return false;
+    } else {
+        const float leafW = width - 2.0f * frameWidth - 0.012f;
+        const float leafH = height - frameWidth - 0.014f;
+        if (!part("LeftJamb", {frameWidth, height, frameDepth}, {-jambX, 0.0f, 0.0f}, frame) ||
+            !part("RightJamb", {frameWidth, height, frameDepth}, {jambX, 0.0f, 0.0f}, frame) ||
+            !part("Head", {width - 2.0f * frameWidth, frameWidth, frameDepth},
+                  {0.0f, height - frameWidth, 0.0f}, frame) ||
+            !part("DoorLeaf", {leafW, leafH, 0.052f}, {0.0f, 0.010f, 0.0f},
+                  type == FurnitureType::PanelDoor ? cream : oak) ||
+            !part("Escutcheon", {0.039f, 0.105f, 0.012f}, {leafW * 0.39f, 0.95f, 0.030f}, charcoal) ||
+            !part("Lever", {0.103f, 0.022f, 0.027f}, {leafW * 0.34f, 1.010f, 0.046f}, hardware)) return false;
+        if (type == FurnitureType::PanelDoor) {
+            const glm::vec4 inlay{0.71f, 0.66f, 0.58f, 1.0f};
+            if (!part("UpperPanel", {leafW - 0.18f, 0.94f, 0.019f}, {0.0f, 1.016f, 0.027f}, inlay) ||
+                !part("LowerPanel", {leafW - 0.18f, 0.66f, 0.019f}, {0.0f, 0.15f, 0.027f}, inlay)) return false;
+        }
+    }
+
+    model.recomputeBoundingBox();
+    if (!model.validate(outError)) return false;
     outModel = std::move(model);
     return true;
 }

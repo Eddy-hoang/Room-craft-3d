@@ -12,7 +12,8 @@ namespace roomcraft::scene {
 enum class ScenePresetType {
     ModernBedroom = 0,
     GamingWorkspace = 1,
-    MinimalistLivingRoom = 2
+    MinimalistLivingRoom = 2,
+    JapandiLivingRoom = 3
 };
 
 inline const char* scenePresetTypeToString(ScenePresetType type)
@@ -21,6 +22,7 @@ inline const char* scenePresetTypeToString(ScenePresetType type)
         case ScenePresetType::ModernBedroom:        return "Modern Bedroom (5x6x3m)";
         case ScenePresetType::GamingWorkspace:      return "Gaming Workspace (4x5x3m)";
         case ScenePresetType::MinimalistLivingRoom: return "Minimalist Living Room (6x7x3m)";
+        case ScenePresetType::JapandiLivingRoom:    return "Japandi Living Room (6x7x3m)";
         default:                                    return "Unknown Preset";
     }
 }

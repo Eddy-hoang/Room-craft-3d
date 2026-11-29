@@ -84,13 +84,13 @@ int main()
     // 3. TC-M6-13/14/15: Catalog completeness (14 assets), search & category filtering
     {
         roomcraft::assets::FurnitureCatalog cat;
-        const bool has14 = (cat.getAllEntries().size() == 14);
+        const bool has24 = (cat.getAllEntries().size() == 24);
         const auto sofas = cat.filter(std::nullopt, std::nullopt, "sofa");
         const auto lighting = cat.filter(std::nullopt, roomcraft::assets::AssetCategory::Lighting, "");
         const auto procedural = cat.filter(roomcraft::assets::AssetSourceType::Procedural, std::nullopt, "");
         const auto blender = cat.filter(roomcraft::assets::AssetSourceType::Imported, std::nullopt, "");
-        check(has14 && sofas.size() == 1 && lighting.size() == 2 && procedural.size() == 6 && blender.size() == 8,
-              "TC-M6-13..15 FurnitureCatalog has 14 assets (6 C++ + 8 Blender) with accurate search/category filter", failures);
+        check(has24 && sofas.size() == 1 && lighting.size() == 2 && procedural.size() == 16 && blender.size() == 8,
+              "TC-M6-13..15 FurnitureCatalog has 24 assets (16 C++ + 8 Blender) with accurate search/category filter", failures);
     }
 
     // 4. TC-M6-25: NotificationSystem push, cap & time expiration

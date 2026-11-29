@@ -26,6 +26,7 @@ struct SceneRenderOptions {
     bool showSelectedBoundingBox = true;
     bool showMoveGizmo = false;
     bool useStudioBackground = false;
+    bool lightStudioBackdrop = false;
     bool useToneMapping = true;
     systems::AxisConstraint activeGizmoAxis = systems::AxisConstraint::None;
     systems::AxisConstraint hoveredGizmoAxis = systems::AxisConstraint::None;
@@ -102,7 +103,7 @@ private:
     static bool uploadMeshData(const geometry::MeshData& src, Mesh& dst);
     bool ensureGizmoMeshes();
     bool ensureStudioBackground();
-    void renderStudioBackground();
+    void renderStudioBackground(bool lightStudio);
     void renderMoveGizmo(const glm::vec3& origin,
                          bool locked,
                          const Camera& camera,
@@ -124,6 +125,7 @@ private:
     Mesh m_westBaseboardMesh;
     Mesh m_windowFrameMesh;
     Mesh m_windowGlassMesh;
+    Mesh m_windowCurtainsMesh;
     Mesh m_gizmoShaftMesh;
     Mesh m_gizmoConeMesh;
     ShadowMap m_shadowMap;

@@ -457,4 +457,125 @@ bool PrimitiveGenerator::createSphere(float radius,
     return true;
 }
 
+bool PrimitiveGenerator::createRoundedCuboid(float width,
+                                             float height,
+                                             float depth,
+                                             float bevelRadius,
+                                             int bevelSegments,
+                                             MeshData& outMesh,
+                                             std::string* outError)
+{
+    if (!GeometryUtils::isPositiveFinite(width) ||
+        !GeometryUtils::isPositiveFinite(height) ||
+        !GeometryUtils::isPositiveFinite(depth)) {
+        return failWith(outError, "RoundedCuboid width, height, and depth must be positive finite values.");
+    }
+    if (bevelSegments < 1 || bevelSegments > 8) {
+        return failWith(outError, "RoundedCuboid bevelSegments must be in range [1, 8].");
+    }
+
+    const float hx = width * 0.5f;
+    const float hy = height * 0.5f;
+    const float hz = depth * 0.5f;
+    const float maxR = std::min(hx, std::min(hy, hz)) * 0.45f;
+    const float r = std::max(0.001f, std::min(bevelRadius, maxR));
+    const float ix = hx - r;
+    const float iy = hy - r;
+    const float iz = hz - r;
+
+    constexpr float kHalfPi = 1.57079632679f;
+    const int nCells = 2 * bevelSegments + 1;
+    const int nVerts = nCells + 1;
+
+    auto buildAxisProfile = [bevelSegments, kHalfPi](float halfExt, float innerExt, float rad) {
+        std::vector<float> vals;
+        vals.reserve(static_cast<std::size_t>(2 * bevelSegments + 2));
+        for (int k = 0; k <= bevelSegments; ++k) {
+            const float t = 1.0f - static_cast<float>(k) / static_cast<float>(bevelSegments);
+            vals.push_back(-innerExt - rad * std::sin(t * kHalfPi));
+        }
+        for (int k = 0; k <= bevelSegments; ++k) {
+            const float t = static_cast<float>(k) / static_cast<float>(bevelSegments);
+            vals.push_back(innerExt + rad * std::sin(t * kHalfPi));
+        }
+        vals.front() = -halfExt;
+        vals.back() = halfExt;
+        return vals;
+    };
+
+    const std::vector<float> xs = buildAxisProfile(hx, ix, r);
+    const std::vector<float> ys = buildAxisProfile(hy, iy, r);
+    const std::vector<float> zs = buildAxisProfile(hz, iz, r);
+
+    MeshData mesh;
+    mesh.topology = graphics::PrimitiveTopology::Triangles;
+    mesh.vertices.reserve(static_cast<std::size_t>(6 * nVerts * nVerts));
+    mesh.indices.reserve(static_cast<std::size_t>(6 * nCells * nCells * 6));
+
+    auto projectRounded = [ix, iy, iz, r, hy](const glm::vec3& raw, glm::vec3& outPos, glm::vec3& outNorm) {
+        const glm::vec3 clamped(
+            std::max(-ix, std::min(ix, raw.x)),
+            std::max(-iy, std::min(iy, raw.y)),
+            std::max(-iz, std::min(iz, raw.z)));
+        const glm::vec3 d = raw - clamped;
+        const float len = glm::length(d);
+        if (len > 1e-6f) {
+            outNorm = d / len;
+            outPos = clamped + outNorm * r;
+        } else {
+            outNorm = glm::vec3(0.0f, 1.0f, 0.0f);
+            outPos = raw;
+        }
+        outPos.y += hy;
+    };
+
+    // 6 mặt với trục (right, up) đảm bảo CCW hướng ra ngoài
+    auto emitFace = [&](auto makeRawPoint) {
+        const std::uint32_t base = static_cast<std::uint32_t>(mesh.vertices.size());
+        for (int iv = 0; iv < nVerts; ++iv) {
+            const float v = static_cast<float>(iv) / static_cast<float>(nCells);
+            for (int iu = 0; iu < nVerts; ++iu) {
+                const float u = static_cast<float>(iu) / static_cast<float>(nCells);
+                glm::vec3 pos{}, norm{};
+                projectRounded(makeRawPoint(iu, iv), pos, norm);
+                mesh.vertices.push_back({pos, norm, {u, v}});
+            }
+        }
+        for (int iv = 0; iv < nCells; ++iv) {
+            for (int iu = 0; iu < nCells; ++iu) {
+                const auto i00 = base + static_cast<std::uint32_t>(iv * nVerts + iu);
+                const auto i10 = base + static_cast<std::uint32_t>(iv * nVerts + iu + 1);
+                const auto i01 = base + static_cast<std::uint32_t>((iv + 1) * nVerts + iu);
+                const auto i11 = base + static_cast<std::uint32_t>((iv + 1) * nVerts + iu + 1);
+                mesh.indices.push_back(i00);
+                mesh.indices.push_back(i10);
+                mesh.indices.push_back(i11);
+                mesh.indices.push_back(i00);
+                mesh.indices.push_back(i11);
+                mesh.indices.push_back(i01);
+            }
+        }
+    };
+
+    // +Z: u -> +X, v -> +Y
+    emitFace([&](int iu, int iv) { return glm::vec3(xs[iu], ys[iv], hz); });
+    // -Z: u -> -X, v -> +Y
+    emitFace([&](int iu, int iv) { return glm::vec3(xs[nCells - iu], ys[iv], -hz); });
+    // -X: u -> +Z, v -> +Y
+    emitFace([&](int iu, int iv) { return glm::vec3(-hx, ys[iv], zs[iu]); });
+    // +X: u -> -Z, v -> +Y
+    emitFace([&](int iu, int iv) { return glm::vec3(hx, ys[iv], zs[nCells - iu]); });
+    // +Y: u -> +X, v -> -Z
+    emitFace([&](int iu, int iv) { return glm::vec3(xs[iu], hy, zs[nCells - iv]); });
+    // -Y: u -> +X, v -> +Z
+    emitFace([&](int iu, int iv) { return glm::vec3(xs[iu], -hy, zs[iv]); });
+
+    mesh.recomputeBoundingBox();
+    if (!mesh.validate(outError)) {
+        return false;
+    }
+    outMesh = std::move(mesh);
+    return true;
+}
+
 } // namespace roomcraft::geometry

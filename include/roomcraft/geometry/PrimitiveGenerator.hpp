@@ -36,6 +36,15 @@ public:
                              MeshData& outMesh,
                              std::string* outError = nullptr);
 
+    // Sinh hình hộp chữ nhật bo tròn cạnh/góc (bevel) giữ nguyên kích thước phủ bì & pivot tâm đáy y = 0
+    static bool createRoundedCuboid(float width,
+                                    float height,
+                                    float depth,
+                                    float bevelRadius,
+                                    int bevelSegments,
+                                    MeshData& outMesh,
+                                    std::string* outError = nullptr);
+
     // Sinh hình trụ quanh trục Y với pháp tuyến mặt bên tỏa tròn và pháp tuyến phẳng riêng cho hai nắp
     static bool createCylinder(float radius,
                                float height,

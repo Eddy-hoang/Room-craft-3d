@@ -56,6 +56,7 @@ public:
     const geometry::MeshData& getWestBaseboardMesh() const { return m_westBaseboardMesh; }
     const geometry::MeshData& getWindowFrameMesh() const { return m_windowFrameMesh; }
     const geometry::MeshData& getWindowGlassMesh() const { return m_windowGlassMesh; }
+    const geometry::MeshData& getWindowCurtainsMesh() const { return m_windowCurtainsMesh; }
 
     // Số phiên bản hình học tăng mỗi khi mesh CPU thay đổi để SceneRenderer đồng bộ lên GPU đúng lúc
     std::uint64_t getGeometryRevision() const { return m_geometryRevision; }
@@ -88,6 +89,7 @@ private:
     geometry::MeshData m_westBaseboardMesh;
     geometry::MeshData m_windowFrameMesh;
     geometry::MeshData m_windowGlassMesh;
+    geometry::MeshData m_windowCurtainsMesh;
     std::uint64_t m_geometryRevision = 0;
 };
 

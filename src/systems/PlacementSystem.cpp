@@ -52,6 +52,9 @@ glm::vec3 PlacementSystem::computeSpawnPosition(const scene::Scene& scene,
     if (entry.assetId == "blender-carpet") {
         pos.y = 0.003f;
     }
+    if (entry.proceduralType && geometry::isWindowType(*entry.proceduralType)) {
+        pos.y = std::clamp(settings.height - entry.defaultDimensions.y - 0.25f, 0.0f, 1.20f);
+    }
 
     // Giới hạn sơ bộ trong phạm vi bên trong căn phòng dựa theo kích thước dự kiến
     const float marginX = std::min(entry.defaultDimensions.x * 0.5f, settings.width * 0.45f);

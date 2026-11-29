@@ -6,6 +6,56 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import common
+import bpy
+
+
+def add_duvet(linen, lining):
+    # Tấm vải rủ qua mép nệm. Các hàng trên cùng tạo nếp lật ở đầu chăn.
+    columns = (-1, -.98, -.94, -.88, -.72, -.5, -.25, 0, .25, .5, .72, .88, .94, .98, 1)
+    rows = (-1.041, -1.031, -1.01, -.96, -.84, -.64, -.42, -.20, .02,
+            .13, .15, .17, .20, .26, .31, .34)
+    vertices, faces = [], []
+    for row, y in enumerate(rows):
+        for col, u in enumerate(columns):
+            side_drop = max(0, (abs(u) - .92) / .08) ** 2
+            foot_drop = max(0, (-.98 - y) / .061) ** 2
+            ripple = math.sin(11*u + 2*y) * math.cos(4*y - u)
+            fold = .028 * math.exp(-((y - .19) / .065) ** 2)
+            z = .574 + .013*ripple + fold - .103*max(side_drop, foot_drop)
+            vertices.append((.851*u, y + .008*math.sin(5*u + y), z))
+            i = len(vertices) - 1
+            if row and col:
+                faces.append((i-len(columns)-1, i-len(columns), i, i-1))
+    mesh = bpy.data.meshes.new("DuvetSurface")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new("BedDuvet", mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.materials.append(linen)
+    mesh.materials.append(lining)
+    for face in mesh.polygons:
+        face.use_smooth = True
+        face.material_index = int(face.center.y > .15)
+    common.apply_planar_top_uv(mesh, 1.702, 2.14)
+    subdiv = obj.modifiers.new("Fabric smoothing", 'SUBSURF')
+    subdiv.levels = subdiv.render_levels = 1
+    hem = obj.modifiers.new("Hem thickness", 'SOLIDIFY')
+    hem.thickness = .009
+    hem.use_rim_only = True
+
+
+def add_pillow(name, x, material):
+    obj = common.add_uv_sphere(name, 1, 20, 12, (x, .66, .606), material)
+    # Biến mặt cầu thành gối căng ở giữa, mép thuôn và hơi nhăn ở đường may.
+    for vertex in obj.data.vertices:
+        a, b, c = vertex.co
+        def puff(value, exponent):
+            return math.copysign(abs(value) ** exponent, value)
+        crease = 1 - .12 * abs(b)**2 * math.cos(12*a)**4
+        vertex.co = (.35*puff(a, .62), .208*puff(b, .62),
+                     .085*puff(c, .82)*crease + .025*b)
+    for face in obj.data.polygons:
+        face.use_smooth = True
 
 
 def build():
@@ -39,33 +89,21 @@ def build():
             )
 
     # Main wooden bed platform frame
-    common.add_box("BedFrameBase", (1.72, 2.10, 0.16), (0.0, 0.0, leg_h + 0.08), mat_wood, bevel_width=0.015, bevel_segments=2)
+    common.add_furniture_panel("BedFrameBase", (1.72, 2.10, 0.16), (0.0, 0.0, leg_h + 0.08), mat_wood, bevel_width=0.015, bevel_segments=3)
 
     # Tall minimalist Scandinavian headboard (+Y)
-    common.add_box("BedHeadboard", (1.74, 0.07, 0.88), (0.0, 1.03, leg_h + 0.44), mat_wood, bevel_width=0.018, bevel_segments=2)
+    common.add_furniture_panel("BedHeadboard", (1.74, 0.07, 0.88), (0.0, 1.03, leg_h + 0.44), mat_wood, bevel_width=0.018, bevel_segments=3)
     # Subtle upholstered headboard cushion insert
-    common.add_box("BedHeadboardPad", (1.58, 0.05, 0.52), (0.0, 0.98, leg_h + 0.56), mat_duvet, bevel_width=0.02, bevel_segments=2)
+    common.add_furniture_panel("BedHeadboardPad", (1.58, 0.05, 0.52), (0.0, 0.98, leg_h + 0.56), mat_duvet, bevel_width=0.02, bevel_segments=3)
 
     # Thick beveled mattress
-    common.add_box("BedMattress", (1.62, 1.98, 0.22), (0.0, -0.02, leg_h + 0.25), mat_mattress, bevel_width=0.04, bevel_segments=2)
+    common.add_furniture_panel("BedMattress", (1.62, 1.98, 0.22), (0.0, -0.02, leg_h + 0.25), mat_mattress, bevel_width=0.04, bevel_segments=3)
 
-    # Folded duvet / blanket covering lower 70% of mattress
-    common.add_box("BedDuvetMain", (1.66, 1.38, 0.10), (0.0, -0.34, leg_h + 0.34), mat_duvet, bevel_width=0.035, bevel_segments=2)
-    common.add_box("BedDuvetFold", (1.66, 0.26, 0.05), (0.0, 0.22, leg_h + 0.38), mat_mattress, bevel_width=0.02, bevel_segments=2)
+    add_duvet(mat_duvet, mat_mattress)
+    for side, x in (("Left", -.40), ("Right", .40)):
+        add_pillow(f"BedPillow_{side}", x, mat_pillow)
 
-    # Two soft pillows at headboard
-    for side, sx in (("Left", -0.40), ("Right", 0.40)):
-        common.add_box(
-            f"BedPillow_{side}",
-            (0.64, 0.38, 0.14),
-            (sx, 0.68, leg_h + 0.43),
-            mat_pillow,
-            rotation=(math.radians(-12.0), 0.0, 0.0),
-            bevel_width=0.05,
-            bevel_segments=2,
-        )
-
-    return common.save_and_export("bed", "modern_bed")
+    return common.save_and_export("bed", "modern_bed", preserve_materials=True)
 
 
 if __name__ == "__main__":

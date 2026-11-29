@@ -20,19 +20,21 @@ int runAssetCatalogTests()
 
     roomcraft::assets::FurnitureCatalog catalog;
 
-    // 1. Kiểm tra danh mục có đủ 6 procedural + 8 Blender assets và bộ lọc hoạt động chính xác
+    // 1. Kiểm tra số mẫu và bộ lọc theo nguồn, tên và danh mục.
     {
         const auto all = catalog.getAllEntries();
         const auto procOnly = catalog.filter(roomcraft::assets::AssetSourceType::Procedural, std::nullopt, "");
         const auto blenderOnly = catalog.filter(roomcraft::assets::AssetSourceType::Imported, std::nullopt, "");
         const auto searchSofa = catalog.filter(std::nullopt, std::nullopt, "sofa");
 
-        check("Catalog registers 6 Procedural + 8 Blender assets (14 total) and filters correctly",
-              all.size() == 14 && procOnly.size() == 6 && blenderOnly.size() == 8 && searchSofa.size() == 1 &&
+        const auto fixtures = catalog.filter(std::nullopt, roomcraft::assets::AssetCategory::WindowsAndDoors, "");
+        check("Catalog registers 16 Procedural + 8 Blender assets (24 total) and filters correctly",
+              all.size() == 24 && procOnly.size() == 16 && blenderOnly.size() == 8 && fixtures.size() == 6 &&
+              searchSofa.size() == 1 &&
               searchSofa[0]->assetId == "blender-modern-sofa");
     }
 
-    // 2. TC-M3-22: Procedural asset adapter chuyển đổi toàn bộ 6 mẫu M2 sang Unified AssetData
+    // 2. TC-M3-22: Procedural asset adapter chuyển đổi toàn bộ mẫu sang Unified AssetData.
     {
         bool allConverted = true;
         float fabricGloss = -1, woodGloss = -1, ceramicGloss = -1, metalGloss = -1;
@@ -42,12 +44,24 @@ int runAssetCatalogTests()
             roomcraft::geometry::FurnitureModel model;
             bool genOk = false;
             switch (*entry->proceduralType) {
-                case roomcraft::geometry::FurnitureType::Desk:        genOk = roomcraft::geometry::FurnitureGenerator::createDesk({}, model, &err); break;
-                case roomcraft::geometry::FurnitureType::Chair:       genOk = roomcraft::geometry::FurnitureGenerator::createChair({}, model, &err); break;
-                case roomcraft::geometry::FurnitureType::Bookshelf:   genOk = roomcraft::geometry::FurnitureGenerator::createBookshelf({}, model, &err); break;
-                case roomcraft::geometry::FurnitureType::DeskLamp:    genOk = roomcraft::geometry::FurnitureGenerator::createDeskLamp({}, model, &err); break;
-                case roomcraft::geometry::FurnitureType::Vase:        genOk = roomcraft::geometry::FurnitureGenerator::createVase({}, model, &err); break;
-                case roomcraft::geometry::FurnitureType::CurvedChair: genOk = roomcraft::geometry::FurnitureGenerator::createCurvedChair({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::Desk:          genOk = roomcraft::geometry::FurnitureGenerator::createDesk({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::Chair:         genOk = roomcraft::geometry::FurnitureGenerator::createChair({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::Bookshelf:     genOk = roomcraft::geometry::FurnitureGenerator::createBookshelf({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::DeskLamp:      genOk = roomcraft::geometry::FurnitureGenerator::createDeskLamp({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::Vase:          genOk = roomcraft::geometry::FurnitureGenerator::createVase({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::CurvedChair:   genOk = roomcraft::geometry::FurnitureGenerator::createCurvedChair({}, model, &err); break;
+                case roomcraft::geometry::FurnitureType::TvConsole:     genOk = roomcraft::geometry::FurnitureGenerator::createTvConsole(model, &err); break;
+                case roomcraft::geometry::FurnitureType::CoffeeTable:   genOk = roomcraft::geometry::FurnitureGenerator::createCoffeeTable(model, &err); break;
+                case roomcraft::geometry::FurnitureType::WallArt:       genOk = roomcraft::geometry::FurnitureGenerator::createWallArt(model, &err); break;
+                case roomcraft::geometry::FurnitureType::FloatingShelf: genOk = roomcraft::geometry::FurnitureGenerator::createFloatingShelf(model, &err); break;
+                case roomcraft::geometry::FurnitureType::PictureWindow:
+                case roomcraft::geometry::FurnitureType::CasementWindow:
+                case roomcraft::geometry::FurnitureType::SlidingWindow:
+                case roomcraft::geometry::FurnitureType::FlushDoor:
+                case roomcraft::geometry::FurnitureType::PanelDoor:
+                case roomcraft::geometry::FurnitureType::SlidingDoor:
+                    genOk = roomcraft::geometry::FurnitureGenerator::createOpeningFixture(*entry->proceduralType, model, &err);
+                    break;
             }
             if (!genOk) {
                 allConverted = false;
@@ -63,10 +77,17 @@ int runAssetCatalogTests()
             allConverted &= asset.validate(&err) &&
                             asset.sourceType == roomcraft::assets::AssetSourceType::Procedural &&
                             std::fabs(asset.localBounds.min.y) < 1e-3f;
+            if (entry->category == roomcraft::assets::AssetCategory::WindowsAndDoors) {
+                const glm::vec3 size = asset.localBounds.getSize();
+                allConverted &= std::fabs(size.x - entry->defaultDimensions.x) < 1e-3f &&
+                                std::fabs(size.y - entry->defaultDimensions.y) < 1e-3f &&
+                                std::fabs(size.z - entry->defaultDimensions.z) < 1e-3f &&
+                                std::fabs(asset.localBounds.min.z + asset.localBounds.max.z) < 1e-3f;
+            }
         }
         check("M7-T08 fabric, wood, ceramic and metal lobes are distinct",
               fabricGloss > 0 && fabricGloss < woodGloss && woodGloss < ceramicGloss && ceramicGloss < metalGloss);
-        check("TC-M3-22 Procedural adapter converts all 6 M2 models into valid AssetData", allConverted);
+        check("TC-M3-22 Procedural assets are valid and window/door bounds match the catalog", allConverted);
     }
 
     // 3. TC-M3-23: Nạp thực tế toàn bộ 8 Blender OBJ/MTL assets qua Assimp ModelLoader

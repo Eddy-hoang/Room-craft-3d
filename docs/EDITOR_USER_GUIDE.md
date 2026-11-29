@@ -16,7 +16,7 @@ Khi khởi động, ứng dụng mở trực tiếp không gian làm việc **Ro
 
 1. **Main Menu Bar** (trên cùng): `RoomCraft` · `File` · `Edit` · `View` · `Room` · `Tools` · `Help`, bên phải hiển thị tên căn phòng đang thiết kế.
 2. **Main Toolbar**: Các nút thao tác nhanh có biểu tượng vector sắc nét, tooltip kèm phím tắt và menu chọn nhanh **Room Presets**.
-3. **Furniture Library** (cột trái): Duyệt **14 mẫu nội thất** (6 Procedural C++ + 8 Blender) dưới dạng **Grid ảnh thu nhỏ 256×256 thật** hoặc **List View**, tìm kiếm, lọc theo nguồn/danh mục và nhấn **`+ Add Furniture`** (hoặc nhấp đúp thẻ).
+3. **Furniture Library** (cột trái) có **24 mẫu** (16 Procedural C++ và 8 Blender). Duyệt bằng lưới ảnh thu nhỏ hoặc danh sách, tìm kiếm, lọc theo nguồn hoặc danh mục và bấm **`+ Add Furniture`** để thêm mẫu.
 4. **3D Room Viewport** (vùng trung tâm lớn nhất): Không gian thiết kế 3D thời gian thực, góc trên-trái hiển thị chế độ góc nhìn, góc trên-phải chuyển nhanh `Solid / Wireframe`, góc dưới-trái hiển thị chế độ tương tác, góc dưới-phải hiển thị thông báo Toast.
 5. **Scene Hierarchy & Properties Inspector** (cột phải):
    - **Trên**: Cây cấu trúc phòng (`Floor & Walls` + danh sách toàn bộ đồ nội thất có nút biểu tượng **Ẩn/Hiện** và **Khóa/Mở khóa**, hỗ trợ **chuột phải Context Menu**).
@@ -45,9 +45,15 @@ Khi khởi động, ứng dụng mở trực tiếp không gian làm việc **Ro
 ## 3. Thao tác Cơ bản trong Room Editor
 
 ### Thêm và duyệt nội thất
-- Gõ từ khóa vào ô **`Search furniture...`**, chọn bộ lọc nguồn (`All` / `C++` / `OBJ`) hoặc danh mục (`Seating`, `Tables`, `Storage`, `Lighting`, `Beds`, `Electronics`, `Decor`).
+- Gõ từ khóa vào ô **`Search furniture...`** hoặc lọc theo nguồn và danh mục.
 - Chuyển đổi giữa **Grid View** (ảnh thu nhỏ 2 cột) và **List View** bằng hai nút biểu tượng ở góc trên-phải panel.
 - Nhấp để chọn trước một mẫu rồi bấm **`+ Add Furniture`** (hoặc **nhấp đúp** trực tiếp vào thẻ) để thêm vào căn phòng.
+
+### Thêm cửa sổ và cửa đi
+
+- Chọn **`Windows & Doors`** để tìm cửa sổ kính cố định (*Picture Window*), cửa sổ mở quay (*Casement Window*), cửa sổ trượt (*Sliding Window*), cửa đi phẳng (*Flush Door*), cửa đi pano (*Panel Door*) và cửa đi trượt (*Sliding Door*).
+- Trình chỉnh sửa tìm chỗ trống dọc tường Bắc khi thêm mẫu. Nếu tường đã kín, mẫu dùng vị trí đặt nội thất thông thường. Dùng **Move (G)** để dịch chuyển, **Rotate (R)** để xoay sang tường khác hoặc nhập tọa độ trong **Properties**.
+- Đây là các mẫu 3D trang trí đặt áp tường, ở tư thế đóng. Mỗi preset mới có sẵn một cửa sổ và một cửa đi. Khi mở dự án cũ, có thể tắt **`Show Decorative Window`** trong **Room Settings** trước khi thay cửa sổ gắn sẵn bằng mẫu từ thư viện.
 
 ### Chọn và di chuyển bằng 3-Axis Move Gizmo
 - **Click chuột trái** lên bất kỳ món nội thất nào trong 3D Viewport để chọn (nhấp vùng trống để bỏ chọn).

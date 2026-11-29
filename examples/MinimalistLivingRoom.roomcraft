@@ -2,7 +2,7 @@
   "format": "RoomCraft3D",
   "schemaVersion": 1,
   "projectName": "MinimalistLivingRoom",
-  "nextObjectId": "29",
+  "nextObjectId": "40",
   "room": {
     "width": 6.0,
     "length": 7.0,
@@ -20,11 +20,11 @@
     "showWestWall": true,
     "showCeiling": false,
     "showGrid": true,
-    "showWindow": true
+    "showWindow": false
   },
   "objects": [
     {
-      "objectId": "22",
+      "objectId": "31",
       "assetId": "blender-carpet",
       "name": "Living Room Carpet",
       "position": [0.100000001, 0.00300000003, -0.150000006],
@@ -37,7 +37,7 @@
       }
     },
     {
-      "objectId": "23",
+      "objectId": "32",
       "assetId": "blender-modern-sofa",
       "name": "Modern Sofa",
       "position": [0.150000006, 0.0, -2.54999995],
@@ -50,12 +50,12 @@
       }
     },
     {
-      "objectId": "24",
-      "assetId": "procedural-desk",
+      "objectId": "33",
+      "assetId": "procedural-coffee-table",
       "name": "Coffee Table",
       "position": [0.150000006, 0.0, -0.699999988],
       "rotationDegrees": [0.0, 0.0, 0.0],
-      "scale": [0.899999976, 0.600000024, 0.819999993],
+      "scale": [1.0, 1.0, 1.0],
       "visible": true,
       "locked": false,
       "materialOverrides": {
@@ -63,12 +63,12 @@
       }
     },
     {
-      "objectId": "25",
-      "assetId": "procedural-vase",
-      "name": "Ceramic Vase",
-      "position": [0.300000012, 0.449999988, -0.720000029],
+      "objectId": "34",
+      "assetId": "procedural-wall-art",
+      "name": "Living Room Print",
+      "position": [2.16000009, 1.15999997, -3.44000006],
       "rotationDegrees": [0.0, 0.0, 0.0],
-      "scale": [1.10000002, 1.10000002, 1.10000002],
+      "scale": [0.850000024, 0.850000024, 1.0],
       "visible": true,
       "locked": false,
       "materialOverrides": {
@@ -76,7 +76,7 @@
       }
     },
     {
-      "objectId": "26",
+      "objectId": "35",
       "assetId": "blender-floor-lamp",
       "name": "Floor Lamp",
       "position": [1.75, 0.0, -2.51999998],
@@ -89,7 +89,7 @@
       }
     },
     {
-      "objectId": "27",
+      "objectId": "36",
       "assetId": "procedural-bookshelf",
       "name": "Living Bookshelf",
       "position": [-2.75999999, 0.0, 0.150000006],
@@ -102,12 +102,38 @@
       }
     },
     {
-      "objectId": "28",
+      "objectId": "37",
       "assetId": "blender-indoor-plant",
       "name": "Living Room Plant",
       "position": [-2.1500001, 0.0, -2.54999995],
       "rotationDegrees": [0.0, 18.0, 0.0],
       "scale": [1.04999995, 1.04999995, 1.04999995],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "38",
+      "assetId": "procedural-picture-window",
+      "name": "Living Room Window",
+      "position": [0.150000006, 1.21000004, -3.43499994],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.29999995, 1.12, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "39",
+      "assetId": "procedural-panel-door",
+      "name": "Living Room Door",
+      "position": [-2.93499994, 0.0, 1.91999996],
+      "rotationDegrees": [0.0, 90.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
       "visible": true,
       "locked": false,
       "materialOverrides": {

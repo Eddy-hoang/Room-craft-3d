@@ -1,0 +1,235 @@
+{
+  "format": "RoomCraft3D",
+  "schemaVersion": 1,
+  "projectName": "JapandiLivingRoom",
+  "nextObjectId": "53",
+  "room": {
+    "width": 6.0,
+    "length": 7.0,
+    "height": 3.0,
+    "wallThickness": 0.150000006,
+    "floorThickness": 0.100000001,
+    "gridSpacing": 0.5,
+    "floorColor": [0.5, 0.370000005, 0.25999999, 1.0],
+    "wallColor": [0.870000005, 0.829999983, 0.769999981, 1.0],
+    "ceilingColor": [0.930000007, 0.930000007, 0.910000026, 1.0],
+    "wallVisibilityMode": "CutawayView",
+    "showNorthWall": true,
+    "showSouthWall": true,
+    "showEastWall": true,
+    "showWestWall": true,
+    "showCeiling": false,
+    "showGrid": true,
+    "showWindow": false
+  },
+  "objects": [
+    {
+      "objectId": "40",
+      "assetId": "blender-carpet",
+      "name": "Woven Living Carpet",
+      "position": [0.25, 0.00300000003, 0.150000006],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.41999996, 1.0, 1.48000002],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "41",
+      "assetId": "blender-modern-sofa",
+      "name": "Modern Sofa",
+      "position": [0.25, 0.0, -2.51999998],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.08000004, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "42",
+      "assetId": "blender-floor-lamp",
+      "name": "Warm Floor Lamp",
+      "position": [2.07999992, 0.0, -2.61999989],
+      "rotationDegrees": [0.0, -25.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "43",
+      "assetId": "procedural-wall-art",
+      "name": "Framed Wall Art",
+      "position": [2.24000001, 1.24000001, -3.44000006],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "44",
+      "assetId": "procedural-tv-console",
+      "name": "TV Console & TV",
+      "position": [-2.68000007, 0.0, 0.200000003],
+      "rotationDegrees": [0.0, 90.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "45",
+      "assetId": "procedural-floating-shelf",
+      "name": "Floating Wall Shelf",
+      "position": [-2.8599999, 1.67999995, 0.200000003],
+      "rotationDegrees": [0.0, 90.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "46",
+      "assetId": "blender-indoor-plant",
+      "name": "Corner Plant",
+      "position": [-2.25999999, 0.0, -2.61999989],
+      "rotationDegrees": [0.0, 25.0, 0.0],
+      "scale": [1.12, 1.24000001, 1.12],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "47",
+      "assetId": "blender-indoor-plant",
+      "name": "Accent Plant",
+      "position": [-2.31999993, 0.0, 2.04999995],
+      "rotationDegrees": [0.0, -35.0, 0.0],
+      "scale": [0.920000017, 1.08000004, 0.920000017],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "48",
+      "assetId": "procedural-coffee-table",
+      "name": "Japandi Coffee Table",
+      "position": [0.25, 0.0, -0.579999983],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "49",
+      "assetId": "procedural-chair",
+      "name": "Accent Chair Left",
+      "position": [-0.419999987, 0.0, 0.879999995],
+      "rotationDegrees": [0.0, 162.0, 0.0],
+      "scale": [1.20000005, 0.959999979, 1.20000005],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "50",
+      "assetId": "procedural-chair",
+      "name": "Accent Chair Right",
+      "position": [0.920000017, 0.0, 0.879999995],
+      "rotationDegrees": [0.0, -162.0, 0.0],
+      "scale": [1.20000005, 0.959999979, 1.20000005],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "51",
+      "assetId": "procedural-picture-window",
+      "name": "Japandi Picture Window",
+      "position": [0.280000001, 1.23000002, -3.43499994],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.27999997, 1.12, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    },
+    {
+      "objectId": "52",
+      "assetId": "procedural-sliding-door",
+      "name": "Japandi Sliding Door",
+      "position": [-2.23000002, 0.0, -3.43499994],
+      "rotationDegrees": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "visible": true,
+      "locked": false,
+      "materialOverrides": {
+        "shininessScale": 1.0
+      }
+    }
+  ],
+  "lighting": {
+    "preset": "WarmInterior",
+    "ambient": 0.25,
+    "sunEnabled": true,
+    "sunDirection": [-0.699999988, -0.779999971, -0.349999994],
+    "sunColor": [1.0, 0.879999995, 0.720000029],
+    "sunIntensity": 0.479999989,
+    "pointEnabled": true,
+    "pointPosition": [0.25, 2.4000001, 0.200000003],
+    "pointColor": [1.0, 0.779999971, 0.560000002],
+    "pointIntensity": 1.25,
+    "pointAttenuation": [1.0, 0.340000004, 0.239999995],
+    "shadowsEnabled": true,
+    "shadowMapSize": 1024,
+    "shadowBias": 0.00120000006
+  },
+  "renderSettings": {
+    "msaa": "4x",
+    "wireframe": false,
+    "showAxes": false,
+    "showSelectedBBox": true,
+    "showMoveGizmo": true
+  },
+  "camera": {
+    "projectionMode": "Orthographic",
+    "position": [15.3856964, 12.0001926, 15.3856964],
+    "target": [-0.416391164, 1.16447473, -0.416391164],
+    "up": [-0.30850473, 0.899805427, -0.30850473],
+    "fovDegrees": 45.0,
+    "nearPlane": 0.00999999978,
+    "farPlane": 99.3438263,
+    "orthoHalfHeight": 4.80303907
+  },
+  "editorSettings": {
+    "showGrid": false,
+    "gridSnapEnabled": false,
+    "placementValidationMode": "WarningOnly",
+    "allowRugOverlap": true
+  }
+}

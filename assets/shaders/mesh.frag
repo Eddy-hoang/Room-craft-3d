@@ -18,6 +18,8 @@ uniform vec3 uAttenuation = vec3(1.0, 0.34, 0.24);
 uniform float uAmbient = 0.30;
 uniform float uShininess;
 uniform vec3 uSpecular;
+uniform vec3 uEmissive = vec3(0.0);
+uniform float uWindowGlow = 0.0;
 uniform bool uFloor;
 uniform vec3 uGrid; // nửa chiều rộng, nửa chiều dài, bước lưới (0 = tắt)
 
@@ -160,15 +162,47 @@ float computeFloorContactShadow(vec3 p) {
     return clamp(occ, 0.62, 1.0);
 }
 
+// Hàm nhiễu 2D mượt (value noise 2 tầng) tạo hiệu ứng tường sơn vữa Japandi (limewash/plaster)
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float valueNoise2D(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float computeWallPlaster(vec3 p, vec3 n) {
+    // Chọn cặp tọa độ mặt tường dựa theo hướng pháp tuyến
+    vec2 uv = (abs(n.z) > 0.5) ? p.xy : p.zy;
+    float coarse = valueNoise2D(uv * 1.45 + vec2(3.1, 7.4));
+    float fine = valueNoise2D(uv * 4.80 + vec2(11.7, 2.3));
+    float mottling = (coarse * 0.65 + fine * 0.35) - 0.5;
+    // Biến thiên nhẹ ±5.5% tạo chiều sâu sơn hiệu ứng vữa tự nhiên mà không gây nhiễu hạt
+    return 1.0 + mottling * 0.11;
+}
+
 void main() {
     vec3 base = linearColor(uColor.rgb);
     if (uHasTexture != 0) base *= texture(uDiffuseMap, vTexCoord).rgb;
     vec3 n = unitVector(vNormal);
 
+    if (uIsRoomSurface != 0 && !uFloor && abs(n.y) < 0.5 && uToneMapEnabled != 0) {
+        base *= computeWallPlaster(vWorld, n);
+    }
+
     if (uFloor) {
-        // Vân gỗ sồi tự nhiên theo tọa độ mét, chống aliasing mạch ván ở góc nhìn xa bằng fwidth()
-        float grain = 0.965 + 0.035 * cos(18.0 * vWorld.x + 0.7 * sin(2.2 * vWorld.z))
-                    + 0.015 * sin(42.0 * vWorld.x + 1.3 * vWorld.z);
+        // Vân gỗ tự nhiên theo tọa độ mét, chống aliasing mạch ván ở góc nhìn xa bằng fwidth()
+        float grain = 0.960 + 0.038 * cos(18.0 * vWorld.x + 0.7 * sin(2.2 * vWorld.z))
+                    + 0.018 * sin(44.0 * vWorld.x + 1.3 * vWorld.z);
         if (uToneMapEnabled != 0 || uShadowEnabled != 0) {
             float plankW = 0.20;
             float plankL = 1.25;
@@ -187,9 +221,10 @@ void main() {
             float seamX = mix(1.0, aaX, fadeX);
             float seamZ = mix(1.0, aaZ, fadeZ);
 
-            float plankTone = 0.95 + 0.09 * plankHash;
-            float plankSeam = mix(0.89, 1.0, min(seamX, seamZ));
-            base *= grain * plankTone * plankSeam;
+            float fineFiber = 0.985 + 0.030 * valueNoise2D(vec2(vWorld.x * 26.0, vWorld.z * 2.8));
+            float plankTone = 0.93 + 0.12 * plankHash;
+            float plankSeam = mix(0.87, 1.0, min(seamX, seamZ));
+            base *= grain * fineFiber * plankTone * plankSeam;
         } else {
             base *= grain;
         }
@@ -228,6 +263,21 @@ void main() {
         float d = length(delta);
         float divisor = max(dot(uAttenuation, vec3(1.0, d, d * d)), 0.001);
         rgb += illuminate(base, n, v, unitVector(delta), uPointRadiance / divisor);
+
+        // Luồng sáng gián tiếp dịu hắt từ cửa sổ tường Bắc vào sàn & nội thất gần cửa sổ
+        if (uToneMapEnabled != 0 && uWindowGlow > 0.001 && uRoomHalfSize.z > 0.0) {
+            vec3 winPos = vec3(0.0, 1.85, -uRoomHalfSize.z + 0.06);
+            vec3 toWin = winPos - vWorld;
+            float distW = length(toWin);
+            vec3 dirW = toWin / max(distW, 0.001);
+            float facingW = max(dot(n, dirW), 0.0);
+            float forwardMask = smoothstep(-0.05, 0.35, -dirW.z);
+            float attenW = 1.0 / (1.0 + 0.22 * distW + 0.14 * distW * distW);
+            rgb += base * vec3(1.0, 0.96, 0.89) * (uWindowGlow * facingW * forwardMask * attenW);
+        }
+
+        // Phát sáng tự thân (emissive) cho kính cửa sổ ban ngày và chụp đèn / đèn cầu
+        rgb += uEmissive;
 
         if (uToneMapEnabled != 0) {
             rgb = acesFilmicToneMap(max(rgb, vec3(0.0)) * uExposure);

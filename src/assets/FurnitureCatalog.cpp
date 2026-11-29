@@ -124,6 +124,93 @@ void FurnitureCatalog::registerDefaultEntries()
         geometry::FurnitureType::CurvedChair
     });
 
+    registerEntry({
+        "procedural-tv-console",
+        "TV Console",
+        AssetCategory::Electronics,
+        AssetSourceType::Procedural,
+        "",
+        1.0f,
+        "Right-handed Y-up (meters, bottom-center pivot)",
+        {1.88f, 1.24f, 0.46f},
+        "",
+        "RoomCraft 3D (C++ Geometry Engine)",
+        "MIT",
+        "src/geometry/FurnitureGenerator.cpp",
+        geometry::FurnitureType::TvConsole
+    });
+
+    registerEntry({
+        "procedural-coffee-table",
+        "Coffee Table",
+        AssetCategory::Tables,
+        AssetSourceType::Procedural,
+        "",
+        1.0f,
+        "Right-handed Y-up (meters, bottom-center pivot)",
+        {1.24f, 0.46f, 0.68f},
+        "",
+        "RoomCraft 3D (C++ Geometry Engine)",
+        "MIT",
+        "src/geometry/FurnitureGenerator.cpp",
+        geometry::FurnitureType::CoffeeTable
+    });
+
+    registerEntry({
+        "procedural-wall-art",
+        "Wall Art",
+        AssetCategory::Decor,
+        AssetSourceType::Procedural,
+        "",
+        1.0f,
+        "Right-handed Y-up (meters, bottom-center pivot)",
+        {0.86f, 1.14f, 0.04f},
+        "",
+        "RoomCraft 3D (C++ Geometry Engine)",
+        "MIT",
+        "src/geometry/FurnitureGenerator.cpp",
+        geometry::FurnitureType::WallArt
+    });
+
+    registerEntry({
+        "procedural-floating-shelf",
+        "Floating Shelf",
+        AssetCategory::Storage,
+        AssetSourceType::Procedural,
+        "",
+        1.0f,
+        "Right-handed Y-up (meters, bottom-center pivot)",
+        {1.28f, 0.18f, 0.20f},
+        "",
+        "RoomCraft 3D (C++ Geometry Engine)",
+        "MIT",
+        "src/geometry/FurnitureGenerator.cpp",
+        geometry::FurnitureType::FloatingShelf
+    });
+
+    struct FixtureEntry {
+        const char* id;
+        const char* name;
+        geometry::FurnitureType type;
+        float width;
+        float height;
+    };
+    using geometry::FurnitureType;
+    const FixtureEntry fixtures[] = {
+        {"procedural-picture-window", "Picture Window", FurnitureType::PictureWindow, 1.80f, 1.10f},
+        {"procedural-casement-window", "Casement Window", FurnitureType::CasementWindow, 1.40f, 1.10f},
+        {"procedural-sliding-window", "Sliding Window", FurnitureType::SlidingWindow, 1.55f, 0.95f},
+        {"procedural-flush-door", "Flush Door", FurnitureType::FlushDoor, 0.92f, 2.12f},
+        {"procedural-panel-door", "Panel Door", FurnitureType::PanelDoor, 0.96f, 2.16f},
+        {"procedural-sliding-door", "Sliding Door", FurnitureType::SlidingDoor, 1.12f, 2.18f},
+    };
+    for (const auto& fixture : fixtures) {
+        registerEntry({fixture.id, fixture.name, AssetCategory::WindowsAndDoors, AssetSourceType::Procedural,
+                       "", 1.0f, "Right-handed Y-up (meters, bottom-center pivot)",
+                       {fixture.width, fixture.height, 0.12f}, "", "RoomCraft 3D (C++ Geometry Engine)",
+                       "MIT", "src/geometry/FurnitureGenerator.cpp", fixture.type});
+    }
+
     // ==================== 8 MẪU NỘI THẤT BLENDER (M3 - OBJ/MTL) ====================
     registerEntry({
         "blender-modern-sofa",

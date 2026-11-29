@@ -4,8 +4,43 @@ import math
 import os
 import sys
 
+import bpy
+
 sys.path.insert(0, os.path.dirname(__file__))
 import common
+
+
+def add_linen_shade(height, center_z, material):
+    segments = 72
+    vertices, faces = [], []
+    for z, radius in ((-height * 0.5, 0.23), (-height * 0.46, 0.228),
+                      (height * 0.46, 0.185), (height * 0.5, 0.183)):
+        for i in range(segments):
+            angle = math.tau * i / segments
+            # Các nếp vải nông chạy dọc chụp đèn và kết thúc gần đường viền.
+            r = radius - 0.006 * (0.5 + 0.5 * math.cos(angle * 12))
+            vertices.append((r * math.cos(angle), r * math.sin(angle), z))
+    for ring in range(3):
+        for i in range(segments):
+            j = (i + 1) % segments
+            base = ring * segments
+            faces.append((base + i, base + j, base + segments + j, base + segments + i))
+    mesh = bpy.data.meshes.new("PleatedShadeMesh")
+    mesh.from_pydata(vertices, [], faces)
+    obj = bpy.data.objects.new("LinenShade", mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.location.z = center_z
+    mesh.materials.append(material)
+    uv = mesh.uv_layers.new()
+    for face in mesh.polygons:
+        interval = face.index % segments
+        for corner, loop_index in enumerate(face.loop_indices):
+            vertex = mesh.vertices[mesh.loops[loop_index].vertex_index]
+            u = (interval + int(corner in (1, 2))) / segments
+            uv.data[loop_index].uv = (u * 3.0, vertex.co.z / height + 0.5)
+        face.use_smooth = True
+    shell = obj.modifiers.new("Fabric lining", 'SOLIDIFY')
+    shell.thickness = 0.002
 
 
 def build():
@@ -51,19 +86,9 @@ def build():
     common.add_cylinder("UpperStem", 0.012, 0.012, 0.20, 14, (0.0, 0.0, collar_z + 0.11), mat_brass)
     common.add_uv_sphere("BulbSphere", 0.042, 14, 10, (0.0, 0.0, collar_z + 0.22), mat_bulb)
 
-    # Tapered drum lampshade (open top & bottom)
-    common.add_cylinder(
-        "LinenShade",
-        radius_bottom=0.23,
-        radius_top=0.18,
-        depth=0.34,
-        segments=28,
-        location=(0.0, 0.0, collar_z + 0.24),
-        material=mat_shade,
-        cap_ends=False,
-    )
+    add_linen_shade(0.34, collar_z + 0.24, mat_shade)
 
-    return common.save_and_export("floor_lamp", "floor_lamp")
+    return common.save_and_export("floor_lamp", "floor_lamp", preserve_materials=True)
 
 
 if __name__ == "__main__":

@@ -98,6 +98,7 @@ void Renderer::drawMeshTextured(const Mesh& mesh,
                                  ? glm::transpose(glm::inverse(basis)) : glm::mat3(0.0f);
     shader.setMat3("uNormalMatrix", normal);
     shader.setVec3("uSpecular", material ? material->specularColor : glm::vec3(0.045f));
+    shader.setVec3("uEmissive", material ? material->emissiveColor : glm::vec3(0.0f));
     shader.setFloat("uShininess", (material ? material->shininess : 20.0f) * shininessScale);
 
     const bool useTexture = (diffuseTexture != nullptr && diffuseTexture->isValid());

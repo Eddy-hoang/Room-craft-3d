@@ -28,14 +28,20 @@ void main() {
 constexpr const char* kStudioBgFragFallback = R"(#version 330 core
 in vec2 vUv;
 out vec4 FragColor;
+uniform vec3 uTopColor = vec3(0.115, 0.130, 0.162);
+uniform vec3 uBottomColor = vec3(0.082, 0.094, 0.118);
+uniform vec3 uCenterGlow = vec3(0.172, 0.194, 0.238);
+uniform int uLightStudio = 0;
 void main() {
-    vec2 centered = (vUv - vec2(0.5, 0.52)) * vec2(1.15, 1.25);
+    vec2 centered = (vUv - vec2(0.5, 0.50)) * vec2(1.08, 1.22);
     float radial = clamp(dot(centered, centered), 0.0, 1.0);
-    vec3 bottomCol = vec3(0.082, 0.094, 0.118);
-    vec3 topCol = vec3(0.115, 0.130, 0.162);
-    vec3 centerGlow = vec3(0.172, 0.194, 0.238);
-    vec3 baseGrad = mix(bottomCol, topCol, smoothstep(0.0, 1.0, vUv.y));
-    vec3 col = mix(centerGlow, baseGrad, smoothstep(0.0, 0.92, radial));
+    vec3 baseGrad = mix(uBottomColor, uTopColor, smoothstep(0.0, 1.0, vUv.y));
+    vec3 col = mix(uCenterGlow, baseGrad, smoothstep(0.0, 0.92, radial));
+    if (uLightStudio != 0) {
+        vec2 sh = (vUv - vec2(0.46, 0.34)) * vec2(2.35, 3.85);
+        float drop = exp(-dot(sh, sh) * 2.2);
+        col *= (1.0 - 0.105 * drop);
+    }
     float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     FragColor = vec4(clamp(col + vec3(dither / 255.0), 0.0, 1.0), 1.0);
 }
@@ -68,7 +74,7 @@ bool SceneRenderer::syncRoomGpuMeshes(const scene::Room& room)
     Mesh tempWest;
     Mesh tempCeiling;
     Mesh tempGrid;
-    Mesh tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass;
+    Mesh tempBbN, tempBbS, tempBbE, tempBbW, tempWinFrame, tempWinGlass, tempWinCurtains;
 
     if (!uploadMeshData(room.getFloorMesh(), tempFloor) ||
         !uploadMeshData(room.getNorthWallMesh(), tempNorth) ||
@@ -86,6 +92,7 @@ bool SceneRenderer::syncRoomGpuMeshes(const scene::Room& room)
     if (!room.getWestBaseboardMesh().vertices.empty())  uploadMeshData(room.getWestBaseboardMesh(), tempBbW);
     if (!room.getWindowFrameMesh().vertices.empty())    uploadMeshData(room.getWindowFrameMesh(), tempWinFrame);
     if (!room.getWindowGlassMesh().vertices.empty())    uploadMeshData(room.getWindowGlassMesh(), tempWinGlass);
+    if (!room.getWindowCurtainsMesh().vertices.empty()) uploadMeshData(room.getWindowCurtainsMesh(), tempWinCurtains);
 
     m_floorMesh = std::move(tempFloor);
     m_northWallMesh = std::move(tempNorth);
@@ -100,6 +107,7 @@ bool SceneRenderer::syncRoomGpuMeshes(const scene::Room& room)
     m_westBaseboardMesh = std::move(tempBbW);
     m_windowFrameMesh = std::move(tempWinFrame);
     m_windowGlassMesh = std::move(tempWinGlass);
+    m_windowCurtainsMesh = std::move(tempWinCurtains);
     m_uploadedRoomRevision = rev;
     return true;
 }
@@ -132,7 +140,7 @@ bool SceneRenderer::ensureStudioBackground()
     return m_studioBgVao != 0;
 }
 
-void SceneRenderer::renderStudioBackground()
+void SceneRenderer::renderStudioBackground(bool lightStudio)
 {
     if (!ensureStudioBackground()) {
         return;
@@ -148,6 +156,18 @@ void SceneRenderer::renderStudioBackground()
     glDisable(GL_CULL_FACE);
 
     m_studioBgShader.bind();
+    if (lightStudio) {
+        // Nền Studio Japandi sáng ấm (warm alabaster / greige) giống ảnh diorama kiến trúc
+        m_studioBgShader.setVec3("uTopColor", {0.745f, 0.718f, 0.682f});
+        m_studioBgShader.setVec3("uBottomColor", {0.825f, 0.800f, 0.766f});
+        m_studioBgShader.setVec3("uCenterGlow", {0.875f, 0.854f, 0.824f});
+        m_studioBgShader.setInt("uLightStudio", 1);
+    } else {
+        m_studioBgShader.setVec3("uTopColor", {0.115f, 0.130f, 0.162f});
+        m_studioBgShader.setVec3("uBottomColor", {0.082f, 0.094f, 0.118f});
+        m_studioBgShader.setVec3("uCenterGlow", {0.172f, 0.194f, 0.238f});
+        m_studioBgShader.setInt("uLightStudio", 0);
+    }
     glBindVertexArray(m_studioBgVao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glBindVertexArray(0);
@@ -282,7 +302,7 @@ SceneRenderMetrics SceneRenderer::renderScene(const scene::Scene& scene,
 
     // 0. Nền gradient studio nhẹ (chỉ vẽ khi không ở chế độ wireframe)
     if (options.useStudioBackground && !options.wireframe) {
-        renderStudioBackground();
+        renderStudioBackground(options.lightStudioBackdrop);
     }
 
     renderer.setWireframeMode(options.wireframe);
@@ -298,6 +318,9 @@ SceneRenderMetrics SceneRenderer::renderScene(const scene::Scene& scene,
 
     meshShader.setInt("uToneMapEnabled", useToneMap ? 1 : 0);
     meshShader.setFloat("uExposure", 0.88f);
+    const bool windowLit = useToneMap && rs.showWindow && rs.isNorthWallVisible() &&
+                           m_windowGlassMesh.isValid() && options.lighting.ambient >= 0.20f;
+    meshShader.setFloat("uWindowGlow", windowLit ? 0.42f : 0.0f);
     meshShader.setVec3("uRoomHalfSize", {rs.width * 0.5f, rs.height, rs.length * 0.5f});
     meshShader.setVec4("uVisibleWalls", {
         rs.isNorthWallVisible() ? 1.0f : 0.0f,
@@ -392,7 +415,11 @@ SceneRenderMetrics SceneRenderer::renderScene(const scene::Scene& scene,
         m.shininess = 28.0f;
         return m;
     }();
-    const glm::vec4 baseboardColor = glm::mix(rs.wallColor, glm::vec4(0.95f, 0.94f, 0.91f, 1.0f), 0.55f);
+    // Len chân tường hài hòa với sắc gỗ sàn (gỗ óc chó tối -> len gỗ ấm, sàn sáng -> len kem sạch)
+    const float floorLuma = 0.2126f * rs.floorColor.r + 0.7152f * rs.floorColor.g + 0.0722f * rs.floorColor.b;
+    const glm::vec4 baseboardColor = (floorLuma < 0.45f)
+                                         ? glm::mix(rs.floorColor, glm::vec4(0.24f, 0.17f, 0.12f, 1.0f), 0.35f)
+                                         : glm::mix(rs.wallColor, glm::vec4(0.95f, 0.94f, 0.91f, 1.0f), 0.55f);
 
     if (rs.isNorthWallVisible() && m_northWallMesh.isValid()) {
         renderer.drawMeshTextured(m_northWallMesh, meshShader, identity, camera, rs.wallColor, nullptr, options.faceContrast, &kWallMat);
@@ -431,22 +458,43 @@ SceneRenderMetrics SceneRenderer::renderScene(const scene::Scene& scene,
         ++metrics.roomDrawCalls;
     }
 
-    // 1d. Cửa sổ kiến trúc trang trí trên tường Bắc (RC2.5 — tôn trọng visibility tường Bắc & màu trời theo ánh sáng)
+    // 1d. Cửa sổ kiến trúc Japandi 6 ô + rèm vải lanh xếp nếp trên tường Bắc
     if (rs.showWindow && rs.isNorthWallVisible() && m_windowFrameMesh.isValid() && m_windowGlassMesh.isValid()) {
         meshShader.setInt("uIsRoomSurface", 0);
-        const glm::vec4 frameCol(0.93f, 0.92f, 0.89f, 1.0f);
+        // Khung cửa & thanh treo màu đồng tối / gỗ óc chó tương phản thanh lịch với tường kem
+        const glm::vec4 frameCol(0.28f, 0.24f, 0.21f, 1.0f);
         renderer.drawMeshTextured(m_windowFrameMesh, meshShader, identity, camera, frameCol, nullptr, options.faceContrast, &kTrimMat);
         ++metrics.architecturalDrawCalls;
 
-        // Kính cửa sổ phản chiếu bầu trời dịu thích nghi theo tông màu nguồn sáng hiện tại
-        glm::vec4 glassTint(0.66f, 0.78f, 0.89f, 1.0f); // Daylight sky
+        // Kính cửa sổ phát sáng tự nhiên theo preset ánh sáng (sáng ấm rạng rỡ vào ban ngày)
+        MaterialData glassMat;
+        glassMat.specularColor = glm::vec3(0.05f);
+        glassMat.shininess = 16.0f;
+        glm::vec4 glassTint(0.95f, 0.96f, 0.94f, 1.0f);
         if (options.lighting.ambient < 0.20f) {
-            glassTint = glm::vec4(0.18f, 0.25f, 0.42f, 1.0f); // Evening twilight
+            glassTint = glm::vec4(0.16f, 0.23f, 0.39f, 1.0f);
+            glassMat.emissiveColor = glm::vec3(0.06f, 0.10f, 0.20f);
         } else if (options.lighting.pointEnabled) {
-            glassTint = glm::vec4(0.84f, 0.78f, 0.70f, 1.0f); // Warm late afternoon
+            glassTint = glm::vec4(0.96f, 0.90f, 0.80f, 1.0f);
+            glassMat.emissiveColor = glm::vec3(1.15f, 0.96f, 0.72f);
+        } else {
+            glassTint = glm::vec4(0.98f, 0.98f, 0.95f, 1.0f);
+            glassMat.emissiveColor = glm::vec3(1.45f, 1.42f, 1.32f);
         }
-        renderer.drawMeshTextured(m_windowGlassMesh, meshShader, identity, camera, glassTint, nullptr, 0.0f);
+        renderer.drawMeshTextured(m_windowGlassMesh, meshShader, identity, camera, glassTint, nullptr, options.faceContrast, &glassMat);
         ++metrics.architecturalDrawCalls;
+
+        if (m_windowCurtainsMesh.isValid()) {
+            static const MaterialData kCurtainMat = [] {
+                MaterialData m;
+                m.specularColor = glm::vec3(0.02f);
+                m.shininess = 8.0f;
+                return m;
+            }();
+            const glm::vec4 curtainCol(0.90f, 0.88f, 0.84f, 1.0f);
+            renderer.drawMeshTextured(m_windowCurtainsMesh, meshShader, identity, camera, curtainCol, nullptr, options.faceContrast, &kCurtainMat);
+            ++metrics.architecturalDrawCalls;
+        }
     }
     meshShader.setInt("uIsRoomSurface", 0);
 
@@ -514,6 +562,8 @@ SceneRenderMetrics SceneRenderer::renderScene(const scene::Scene& scene,
     meshShader.setInt("uShadowEnabled", 0);
     meshShader.setInt("uToneMapEnabled", 0);
     meshShader.setInt("uIsRoomSurface", 0);
+    meshShader.setFloat("uWindowGlow", 0.0f);
+    meshShader.setVec3("uEmissive", glm::vec3(0.0f));
     meshShader.setVec3("uRoomHalfSize", glm::vec3(0.0f));
     if (useShadows) {
         glActiveTexture(GL_TEXTURE1);
@@ -661,6 +711,7 @@ void SceneRenderer::destroyGpuResources()
     m_westBaseboardMesh.destroy();
     m_windowFrameMesh.destroy();
     m_windowGlassMesh.destroy();
+    m_windowCurtainsMesh.destroy();
     m_gizmoShaftMesh.destroy();
     m_gizmoConeMesh.destroy();
     m_shadowMap.destroy();

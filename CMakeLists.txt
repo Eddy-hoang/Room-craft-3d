@@ -385,12 +385,8 @@ if(MINGW)
     target_link_options(RoomCraft3D PRIVATE -static)
 endif()
 
-set_property(TARGET RoomCraft3D APPEND PROPERTY LINK_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders/mesh.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders/mesh.frag"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders/shadow_depth.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders/shadow_depth.frag"
-)
+file(GLOB_RECURSE ROOMCRAFT_RUNTIME_ASSETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/*")
+set_property(TARGET RoomCraft3D APPEND PROPERTY LINK_DEPENDS ${ROOMCRAFT_RUNTIME_ASSETS})
 add_custom_command(TARGET RoomCraft3D POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/assets"

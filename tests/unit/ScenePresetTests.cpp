@@ -30,7 +30,7 @@ int runScenePresetTests()
     roomcraft::scene::Scene scene;
     std::string err;
 
-    // 1. Modern Bedroom (5 x 6 x 3 m, >= 7 objects, Desk Lamp at y = 0.75, Carpet at y = 0.003)
+    // 1. Modern Bedroom giữ vị trí đèn bàn và khoảng nâng của thảm.
     const bool bedroomOk = roomcraft::scene::ScenePresets::applyPreset(
         roomcraft::scene::ScenePresetType::ModernBedroom, scene, catalog, &err);
     bool bedroomLampOnDesk = false;
@@ -45,8 +45,8 @@ int runScenePresetTests()
     }
     check(bedroomOk && approx(scene.getRoom().getSettings().width, 5.0f) &&
           approx(scene.getRoom().getSettings().length, 6.0f) &&
-          scene.getObjectCount() == 7 && bedroomLampOnDesk && bedroomCarpetOffset,
-          "TC-M4-24 Modern Bedroom preset valid (5x6x3m, 7 objects, desk lamp on desk, carpet offset)", failures);
+          scene.getObjectCount() == 10 && bedroomLampOnDesk && bedroomCarpetOffset,
+          "TC-M4-24 Modern Bedroom preset valid (5x6x3m, desk lamp on desk, carpet offset)", failures);
 
     // 2. Gaming Workspace (4 x 5 x 3 m, Computer Setup & Desk Lamp at y = 0.75)
     const bool gamingOk = roomcraft::scene::ScenePresets::applyPreset(
@@ -59,24 +59,24 @@ int runScenePresetTests()
     }
     check(gamingOk && approx(scene.getRoom().getSettings().width, 4.0f) &&
           approx(scene.getRoom().getSettings().length, 5.0f) &&
-          scene.getObjectCount() == 7 && pcOnDesk,
-          "TC-M4-24 Gaming Workspace preset valid (4x5x3m, 7 objects, computer on desk y=0.75)", failures);
+          scene.getObjectCount() == 10 && pcOnDesk,
+          "TC-M4-24 Gaming Workspace preset valid (4x5x3m, computer on desk y=0.75)", failures);
 
-    // 3. Minimalist Living Room (6 x 7 x 3 m, Vase on coffee table y = 0.45)
+    // 3. Minimalist Living Room dùng mẫu bàn trà riêng.
     const bool livingOk = roomcraft::scene::ScenePresets::applyPreset(
         roomcraft::scene::ScenePresetType::MinimalistLivingRoom, scene, catalog, &err);
-    bool vaseOnTable = false;
+    bool hasCoffeeTable = false;
     for (const auto& obj : scene.getObjects()) {
-        if (obj.assetId == "procedural-vase" && approx(obj.transform.position.y, 0.45f)) {
-            vaseOnTable = true;
+        if (obj.assetId == "procedural-coffee-table" && approx(obj.transform.position.y, 0.0f)) {
+            hasCoffeeTable = true;
         }
     }
     check(livingOk && approx(scene.getRoom().getSettings().width, 6.0f) &&
           approx(scene.getRoom().getSettings().length, 7.0f) &&
-          scene.getObjectCount() == 7 && vaseOnTable,
-          "TC-M4-24 Minimalist Living Room preset valid (6x7x3m, 7 objects, vase on coffee table y=0.45)", failures);
+          scene.getObjectCount() == 9 && hasCoffeeTable,
+          "TC-M4-24 Minimalist Living Room preset valid (6x7x3m, 9 objects, coffee table)", failures);
 
-    // 3b. RC2 P0: All 3 built-in presets must have zero unintended overlaps or boundary violations
+    // 3b. Mỗi preset có một cửa sổ và một cửa đi có thể chỉnh sửa.
     {
         const auto boundsLookup = [&catalog](const std::string& assetId) -> roomcraft::math::BoundingBox {
             const auto* e = catalog.findById(assetId);
@@ -87,24 +87,39 @@ int runScenePresetTests()
             b.expand({ d.x * 0.5f, d.y,   d.z * 0.5f});
             return b;
         };
-        const roomcraft::scene::ScenePresetType allPresets[3] = {
+        const roomcraft::scene::ScenePresetType allPresets[4] = {
             roomcraft::scene::ScenePresetType::ModernBedroom,
             roomcraft::scene::ScenePresetType::GamingWorkspace,
-            roomcraft::scene::ScenePresetType::MinimalistLivingRoom
+            roomcraft::scene::ScenePresetType::MinimalistLivingRoom,
+            roomcraft::scene::ScenePresetType::JapandiLivingRoom
         };
         bool allClean = true;
+        bool allHaveFixtures = true;
         for (const auto p : allPresets) {
             roomcraft::scene::Scene pScene;
             if (!roomcraft::scene::ScenePresets::applyPreset(p, pScene, catalog, &err)) {
                 allClean = false;
+                allHaveFixtures = false;
                 continue;
             }
             const auto report = roomcraft::systems::CollisionSystem::validateScene(pScene, boundsLookup);
-            if (!report.collisions.empty() || !report.outOfBoundsObjectIds.empty()) {
-                allClean = false;
+            allClean &= !report.hasAnyIssues();
+            int windows = 0;
+            int doors = 0;
+            for (const auto& object : pScene.getObjects()) {
+                const auto* entry = catalog.findById(object.assetId);
+                if (entry && entry->category == roomcraft::assets::AssetCategory::WindowsAndDoors && entry->proceduralType) {
+                    if (roomcraft::geometry::isWindowType(*entry->proceduralType)) {
+                        if (object.transform.position.y > 1.0f) ++windows;
+                    } else if (approx(object.transform.position.y, 0.0f)) {
+                        ++doors;
+                    }
+                }
             }
+            allHaveFixtures &= windows == 1 && doors == 1 && !pScene.getRoom().getSettings().showWindow;
         }
-        check(allClean, "RC2-P0 All 3 built-in presets pass CollisionSystem with 0 overlaps & 0 bounds violations", failures);
+        check(allClean, "All 4 built-in presets pass CollisionSystem with 0 overlaps & 0 bounds violations", failures);
+        check(allHaveFixtures, "All 4 built-in presets contain an editable window and door", failures);
     }
 
     // 4. Benchmark scene builder (10 / 30 / 100 objects)

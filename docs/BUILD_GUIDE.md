@@ -1,6 +1,8 @@
 # Hướng dẫn cài đặt và Build trên Windows x64 — RoomCraft 3D
 
-## 1. Môi trường chính đã kiểm chứng (Milestone M0–M6)
+Hướng dẫn từng bước cho người mới nằm ở [Cài đặt và chạy lần đầu](08-user-guide/first-room.md). Preset schema 6 cần CMake 3.25 trở lên.
+
+## 1. Môi trường đã ghi nhận ở các milestone trước
 
 - **Hệ điều hành**: Windows 11 Home Single Language 64-bit (`10.0.26200`)
 - **GPU**: `Intel(R) UHD Graphics` (Driver `32.0.101.7088`, hỗ trợ OpenGL 3.3 Core Profile & GLSL 3.30)
@@ -23,11 +25,11 @@ $winlibsBin = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Brecht
 $env:PATH = "$winlibsBin;$env:PATH"
 
 # 2. Configure & Build Debug
-cd d:\CG
+# Chạy tại thư mục gốc chứa CMakePresets.json
 cmake --preset mingw-x64-debug
 cmake --build --preset mingw-x64-debug
 
-# 3. Chạy toàn bộ 14 bộ kiểm thử tự động (M0–M7)
+# 3. Chạy toàn bộ 19 mục CTest đăng ký từ M0 đến M9
 ctest --test-dir build\mingw-x64-debug --output-on-failure -V
 
 # 4. Chạy ứng dụng tương tác RoomCraft 3D (chạy độc lập, không cần PATH WinLibs)

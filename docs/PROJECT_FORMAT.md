@@ -17,7 +17,7 @@ Tài liệu này đặc tả chính thức định dạng tệp dự án **`.roo
    - JSON số học dùng IEEE-754 double (chỉ chính xác tuyệt đối tới $2^{53}$). Để tránh mất độ chính xác, `objectId` và `nextObjectId` được serialize thành **chuỗi thập phân chuẩn** (`"1"`, `"9007199254740993"`). Bộ đọc xác thực nghiêm ngặt chuỗi số nguyên không âm 64-bit và chống tràn số `UINT64_MAX`.
 4. **Đơn vị thống nhất**:
    - Độ dài / tọa độ: **mét (m)**, hệ tọa độ tay phải, `+Y` hướng lên, tâm sàn tại `(0, 0, 0)`.
-   - Góc quay (`rotationDegrees`): **độ (degrees)** theo thứ tự Euler `Y -> X -> Z` của `scene::Transform`.
+   - Góc quay (`rotationDegrees`) tính bằng độ. Ma trận model là `T * Ry * Rx * Rz * S`. Với vector cột, điểm chịu scale, quay lần lượt Z, X, Y rồi mới tịnh tiến.
 
 ---
 
@@ -127,4 +127,4 @@ Tài liệu này đặc tả chính thức định dạng tệp dự án **`.roo
 ## Trường Tùy chọn Mở rộng tại `v1.0.0-rc2` (Schema `v1` — Tương thích Ngược 100%)
 
 - **`room.showWindow`** (`boolean`, tùy chọn, mặc định `true`): Bật/tắt cửa sổ kiến trúc trang trí trên tường Bắc (`-Z`).
-- **Tương thích ngược M8 / RC1**: Khi nạp tệp `.roomcraft` cũ không chứa `room.showWindow` (hoặc không chứa các trường shadow M9), `ProjectSerializer::fromJsonString()` tự động điền giá trị mặc định hợp lệ (`showWindow = true`, `shadowsEnabled = true`, `shadowMapSize = 1024`, `shadowBias = 0.0012`) mà không báo lỗi. Toàn bộ 14 `assetId` giữ nguyên không đổi.
+- **Tương thích ngược M8 / RC1**: Khi nạp tệp `.roomcraft` cũ không chứa `room.showWindow` (hoặc không chứa các trường shadow M9), `ProjectSerializer::fromJsonString()` tự động điền giá trị mặc định hợp lệ (`showWindow = true`, `shadowsEnabled = true`, `shadowMapSize = 1024`, `shadowBias = 0.0012`). Mẫu trong tệp được tra bằng `assetId` ổn định. Catalog hiện có 24 mẫu, gồm cả các mẫu bổ sung sau M8.

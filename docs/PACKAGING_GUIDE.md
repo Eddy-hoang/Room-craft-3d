@@ -1,6 +1,8 @@
 # Hướng dẫn Đóng gói Portable (Packaging Guide — `v1.0.0-rc1`)
 
-## 1. Quy trình Đóng gói Tái lập
+**Phạm vi phiên bản.** Số tệp, dung lượng, checksum và kết quả thử cô lập bên dưới thuộc gói RC1. Script hiện mặc định đặt tên RC2 và yêu cầu `CHANGELOG.md` tại gốc. Checkout dùng cho bộ tài liệu hiện thiếu đầu vào này. Chỉ chạy bước đóng gói khi có changelog phát hành tương ứng và thư mục đầu ra riêng, vì script thay thế gói trùng tên.
+
+## 1. Quy trình đóng gói
 
 1. Build bản **Release** (không ghi đè bản Debug):
    ```powershell
@@ -12,9 +14,9 @@
    ```
 2. Chạy script đóng gói tự động [`scripts/package_portable.ps1`](../scripts/package_portable.ps1):
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\package_portable.ps1
+   .\scripts\package_portable.ps1 -BuildDir (Resolve-Path build\mingw-x64-release) -OutputRoot (Join-Path $PWD 'dist-test') -Version 'v1.0.0-rc2'
    ```
-3. Đầu ra tạo tại:
+3. Ví dụ đầu ra lịch sử của bản RC1:
    - Thư mục staged: `dist/RoomCraft3D-v1.0.0-rc1-win64/` (`48` tệp)
    - Gói nén phát hành: `dist/RoomCraft3D-v1.0.0-rc1-win64.zip` (`2,831,544` bytes ≈ `2.70 MB`)
    - SHA-256 ZIP: `23ef9d9596994e4fc0293ecf22c229a8c83c0a74e90b8bd041e18b680d496e79`

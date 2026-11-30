@@ -32,20 +32,15 @@ Tài liệu này hướng dẫn quy chuẩn tạo, chỉnh sửa và xuất mô 
 
 ## 3. Chạy tự động toàn bộ 8 script sinh tài sản
 
-Từ PowerShell tại thư mục gốc `D:\CG`:
+Từ PowerShell tại thư mục gốc của một bản làm việc dùng để sinh asset. Các script có ghi lại tệp trong `blender/source/` và `assets/models/`. Đưa thư mục chứa `blender.exe` vào PATH của phiên này rồi chạy:
 
 ```powershell
-# Thay đường dẫn blender.exe theo máy của bạn (hoặc dùng "blender" nếu đã thêm vào PATH)
-& "D:\blender\Blender-5.2.3\Blender Foundation\Blender 5.2\blender.exe" `
-    --background --factory-startup `
-    --python "d:\CG\blender\scripts\generate_all.py"
+blender --background --factory-startup --python blender/scripts/generate_all.py
 ```
 
 Chạy riêng từng mô hình (ví dụ chỉ dựng lại Modern Sofa):
 ```powershell
-& "D:\blender\Blender-5.2.3\Blender Foundation\Blender 5.2\blender.exe" `
-    --background --factory-startup `
-    --python "d:\CG\blender\scripts\create_sofa.py"
+blender --background --factory-startup --python blender/scripts/create_sofa.py
 ```
 
 ## 4. Chỉnh sửa thủ công mô hình bằng Blender GUI
@@ -53,4 +48,4 @@ Chạy riêng từng mô hình (ví dụ chỉ dựng lại Modern Sofa):
 1. Mở trực tiếp file `.blend` tương ứng trong `blender/source/` (ví dụ `blender/source/modern_sofa.blend`).
 2. Chỉnh sửa hình học, bevel, UV hoặc vật liệu theo ý muốn.
 3. Xuất lại **File → Export → Wavefront (.obj)** vào đúng thư mục `assets/models/<folder>/` với cấu hình mục 2 (Up: `Y`, Forward: `-Z`, Scale: `1.0`, Triangulated Mesh: bật, Path Mode: Relative).
-4. Trong ứng dụng **RoomCraft 3D (Asset Browser)**, nhấn **`Reload Asset`** để tải lại ngay lập tức mà không cần khởi động lại chương trình!
+4. Build lại để đồng bộ bộ xuất cạnh EXE. Trong **Tools → Asset Inspector**, chọn mẫu rồi nhấn **Reload Asset**. Nếu chỉ thay nội dung ảnh cùng tên, mở một phiên mới để kiểm với cache texture mới. [Quy trình và ví dụ sofa](04-blender/asset-workflow.md)

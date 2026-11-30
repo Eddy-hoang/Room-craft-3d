@@ -1,6 +1,6 @@
-# Hướng dẫn Sử dụng RoomCraft 3D Editor (Editor User Guide — M6–M8)
+# Hướng dẫn sử dụng RoomCraft 3D Editor
 
-Tài liệu này hướng dẫn đầy đủ cách sử dụng **RoomCraft 3D** từ phiên bản **`v0.6.0` (Milestone M6)** đến **`v0.8.0` (Milestone M8)** với giao diện sản phẩm hoàn chỉnh, ánh sáng Blinn–Phong, kiểm tra va chạm 3D và lưu/mở dự án `.roomcraft`.
+Sổ tay này mô tả các panel, phím tắt, ánh sáng, kiểm tra va chạm và lưu/mở dự án. Nếu mới dùng editor, hãy thử thêm một chiếc ghế, di chuyển nó rồi dùng Save As để lưu phòng đầu tiên.
 
 ---
 
@@ -12,7 +12,7 @@ Chạy trực tiếp file thực thi (không cần thêm MinGW vào PATH):
 .\build\mingw-x64-debug\RoomCraft3D.exe
 ```
 
-Khi khởi động, ứng dụng mở trực tiếp không gian làm việc **Room Editor** với căn phòng mẫu **Modern Bedroom (`5.0 × 6.0 × 3.0 m`)**. Giao diện gồm 6 vùng chính:
+Khi chạy tương tác, ứng dụng mở **Room Editor** với phòng **Japandi Living Room (6 × 7 × 3 m)** ở góc isometric. Có thể chuyển sang Modern Bedroom bằng Room Presets. Giao diện gồm 6 vùng chính:
 
 1. **Main Menu Bar** (trên cùng): `RoomCraft` · `File` · `Edit` · `View` · `Room` · `Tools` · `Help`, bên phải hiển thị tên căn phòng đang thiết kế.
 2. **Main Toolbar**: Các nút thao tác nhanh có biểu tượng vector sắc nét, tooltip kèm phím tắt và menu chọn nhanh **Room Presets**.
@@ -31,7 +31,7 @@ Khi khởi động, ứng dụng mở trực tiếp không gian làm việc **Ro
 
 | Menu | Chức năng chính |
 |---|---|
-| **File** | `New Project (Ctrl+N)`, `Open Project... (Ctrl+O)`, `Save (Ctrl+S)`, `Save As... (Ctrl+Shift+S)`, `Recent Projects`, `Room Presets` (`Modern Bedroom`, `Gaming Workspace`, `Minimalist Living Room`), `Exit` (hỏi `Save / Discard / Cancel` nếu có thay đổi chưa lưu). |
+| **File** | `New Project (Ctrl+N)`, `Open Project... (Ctrl+O)`, `Save (Ctrl+S)`, `Save As... (Ctrl+Shift+S)`, `Recent Projects`, `Room Presets` (`Japandi Living Room`, `Modern Bedroom`, `Gaming Workspace`, `Minimalist Living Room`), `Exit` (hỏi `Save / Discard / Cancel` nếu có thay đổi chưa lưu). |
 | **Edit** | `Undo (Ctrl+Z)`, `Redo (Ctrl+Y)`, chuyển công cụ (`Select Q`, `Move G`, `Rotate R`, `Scale S`), `Duplicate Selected (Ctrl+D)`, `Delete Selected (Del)`, `Reset Transform`. |
 | **View** | Góc nhìn (`Perspective 2`, `Top 2D 1`, `Isometric 3`, `Front`), `Fit Room (Home)`, `Fit Selected (F)`, bật/tắt `Grid`, `Axes`, `Wireframe`, `Selection Bounding Box`, `3-Axis Move Gizmo`, `UI Scale (100% / 125% / 150%)`, `Reset Workspace Layout`, `Performance Monitor`. |
 | **Room** | Mở nhanh `Room Settings...`, đổi nhanh `Wall Visibility` (`All Walls`, `Hide Ceiling`, `Cutaway View`, `Manual`), `Toggle Ceiling`, `Room Presets`. |
@@ -57,7 +57,7 @@ Khi khởi động, ứng dụng mở trực tiếp không gian làm việc **Ro
 
 ### Chọn và di chuyển bằng 3-Axis Move Gizmo
 - **Click chuột trái** lên bất kỳ món nội thất nào trong 3D Viewport để chọn (nhấp vùng trống để bỏ chọn).
-- Khi đối tượng được chọn (ở chế độ `Select` hoặc `Move` và đang bật `Gizmo`), **3-Axis Move Gizmo** xuất hiện tại tâm đáy vật thể:
+- Chọn đối tượng, bật công cụ **Move (G)** và bật **Gizmo** để hiển thị ba trục tại pivot vật thể:
   - Kéo mũi tên **Đỏ (X)** để trượt dọc trục X.
   - Kéo mũi tên **Xanh lá (Y)** để nâng/hạ cao độ (ví dụ đặt đèn hoặc máy tính lên mặt bàn `Y = 0.75 m`).
   - Kéo mũi tên **Xanh dương (Z)** để trượt dọc trục Z.
@@ -118,4 +118,4 @@ Chọn Off, 2x hoặc 4x ở MSAA. Active samples báo số mẫu thật của d
 
 - **Directional Shadow Mapping**: Trong **Room Settings → Lighting Settings**, bật/tắt **`Directional Shadows`**, chọn chất lượng **`512 (Fast)` / `1024 (Balanced)` / `2048 (High)`** và tinh chỉnh **`Shadow Bias`**. Khi tắt lưới (`Grid: Off`) cùng đổ bóng bật, sàn gỗ hiển thị vân ghép ván gỗ tinh tế và bóng đổ mềm PCF từ nội thất và tường.
 - **Lưu Bố cục Giao diện (`UI Layout Persistence`)**: Độ rộng hai cột panel, tỷ lệ chia Hierarchy/Inspector, mức `UI Scale`, chế độ `Grid/List` của Furniture Library và tối đa 8 `Recent Projects` được tự động lưu riêng tại `%APPDATA%\RoomCraft3D\preferences.json` khi thoát và khôi phục khi mở lại (dùng `View -> Reset Workspace Layout` để đặt lại mặc định).
-- **Dự án Mẫu**: Mở trực tiếp 3 bản thiết kế mẫu trong thư mục `examples/` (`ModernBedroom.roomcraft`, `GamingWorkspace.roomcraft`, `MinimalistLivingRoom.roomcraft`) qua `File -> Open Project... (Ctrl+O)`.
+- **Dự án mẫu trong checkout hiện tại** gồm `ModernBedroom.roomcraft`, `GamingWorkspace.roomcraft`, `MinimalistLivingRoom.roomcraft` và `JapandiLivingRoom.roomcraft`. Mở từng tệp trong thư mục `examples/` qua **File → Open Project** (Ctrl+O). Số ví dụ trong gói portable cũ phụ thuộc bản phát hành.

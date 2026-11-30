@@ -23,6 +23,8 @@ UV giống như trải vỏ hộp ra tờ giấy rồi đánh dấu vị trí t�
 | [wardrobe.blend](../../blender/source/wardrobe.blend) | 13 | 13 | 960 | 1868 |
 | [minimalist_carpet.blend](../../blender/source/minimalist_carpet.blend) | 1 | 1 | 96 | 188 |
 
+**Thử sinh lại trong thư mục tạm.** Đã chạy `generate_all.py` bằng Blender 5.2.3 với bản sao các script và bảng MTL hiện có. Kết quả gồm 8 BLEND, 8 OBJ, 8 MTL và 11 PNG. Số tam giác từng mẫu khớp bảng trên. Bốn OBJ có cùng SHA-256 với bản trong repo. Khi so theo vật liệu, vị trí, UV và pháp tuyến của từng góc tam giác, cho phép đổi đỉnh bắt đầu nhưng giữ chiều quấn, bảy mẫu khớp. Với Computer Setup, vị trí và UV khớp, còn **6 tam giác thuộc `ComputerMatteDark` khác pháp tuyến**. Mức ảnh hưởng đến hình ảnh vẫn chưa được kiểm chứng.
+
 ## Quy trình làm lại hoặc thêm một mẫu
 
 1. **Dựng thử trong bản sao.** Mở sofa, chọn riêng một đệm, dùng Tab để xem topology. Trong Blender, sàn là XY, trục đứng là Z. Đặt theo mét, kiểm tra kích thước tổng và hướng mặt trước bằng một chi tiết bất đối xứng. Script dựng sofa cho biết phần nào dùng cùng vật liệu. [create_sofa.py](../../blender/scripts/create_sofa.py)

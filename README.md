@@ -17,7 +17,16 @@ cmake --build --preset mingw-x64-release
 
 Trong editor, chọn **Room Presets → Modern Bedroom** để bắt đầu. Thêm nội thất từ **Furniture Library**, chỉnh vị trí trong **Properties**, rồi dùng **File → Save As** để lưu. Thư mục `examples/` có các dự án mẫu có thể mở từ **File → Open Project**.
 
-## Hướng dẫn
+## Lộ trình đọc tài liệu
+
+Xem [mục lục 11 chương](docs/README.md) để chọn phần phù hợp với mục tiêu của bạn.
+
+- **Dùng editor lần đầu.** Mở một phòng mẫu, thêm nội thất rồi lưu bố cục. [Căn phòng đầu tiên](docs/08-user-guide/first-room.md)
+- **Học đồ họa 3D.** Bắt đầu từ tọa độ và camera, rồi theo dõi cách OpenGL vẽ mô hình được xuất từ Blender. [Tọa độ và camera](docs/02-fundamentals/coordinates-and-camera.md) → [OpenGL](docs/03-opengl/rendering.md) → [Blender](docs/04-blender/asset-workflow.md)
+- **Đọc và sửa mã C++.** Xem cách các thành phần phối hợp, lần theo luồng xử lý trong mã rồi chạy các phép kiểm liên quan. [Kiến trúc](docs/06-system-design/architecture.md) → [Đọc mã nguồn](docs/07-implementation/source-walkthrough.md) → [Kiểm thử](docs/09-testing/verification.md)
+- **Chuẩn bị bảo vệ đồ án.** Tập theo kịch bản demo sáu phút và ôn các câu hỏi phản biện. [Hướng dẫn bảo vệ](docs/11-presentation/defense.md)
+
+### Tra cứu nhanh
 
 - [Sử dụng RoomCraft 3D Editor](docs/EDITOR_USER_GUIDE.md)
 - [Cài đặt công cụ và build trên Windows](docs/BUILD_GUIDE.md)

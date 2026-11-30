@@ -17,6 +17,8 @@ ctest --test-dir build/mingw-x64-release --output-on-failure
 
 Đã gọi trực tiếp bộ nạp C++ `ProjectManager::loadAndPrepareProject` trên bốn tệp trong [examples](../../examples). Số vật sau khi dựng Scene là **GamingWorkspace 10, JapandiLivingRoom 13, MinimalistLivingRoom 9, ModernBedroom 10**. Khối JSON minh họa trong [đặc tả schema](../PROJECT_FORMAT.md) cũng nạp được thành cảnh một vật. Kiểm tra này bao trùm parse, validate, dựng Scene và Camera trên CPU. [Bộ nạp](../../src/persistence/ProjectManager.cpp#L164)
 
+Đã kiểm tra đích liên kết tương đối, dựng cả chín sơ đồ Mermaid thành SVG và kiểm cú pháp các biểu thức toán của giáo trình bằng KaTeX. Đối với tài nguyên, đã kiểm mặt OBJ có ba đỉnh và lần theo các tham chiếu MTL/ảnh khuếch tán của cả tám mẫu. [Kết quả so tái xuất](../04-blender/asset-workflow.md)
+
 ## Ma trận kiểm tra chức năng
 
 | Ca | Thao tác hoặc dữ liệu | Kết quả mong đợi | Đối chứng |

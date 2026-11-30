@@ -40,6 +40,18 @@ $$
 
 Lấy $o=(1,3,2)$, $d=(0,-1,0)$, $q=(0,1,0)$, $n=(0,1,0)$, ta được $t=2$ và điểm $(1,1,2)$. `grabOffset` giữ khoảng cách từ chỗ bấm đến pivot để vật không nhảy về ngay dưới con trỏ. Tia gần song song thì giữ kết quả hợp lệ trước đó. Nhánh kéo Y dùng độ dịch pixel dọc và giới hạn theo chiều cao phòng. Snap theo bước lưới $g$ dùng $x'=\operatorname{round}(x/g)g$, chẳng hạn 1.26 m với lưới 0.5 m thành 1.5 m. Tính từ vị trí chưa snap tránh tích lũy sai số mỗi frame. [TransformController](../../src/systems/TransformController.cpp) · [PlacementSystem](../../src/systems/PlacementSystem.cpp)
 
+## Chọn tay nắm, xoay và co giãn
+
+Ở chế độ Move, `TransformGizmo::pickAxis` thử tia trên ba hộp bao của các mũi tên rồi lấy hộp trúng gần nhất. Mỗi hộp rộng hơn đường trục để thao tác dễ hơn. `computeHandleLength` dựa vào khoảng cách camera trong phối cảnh hoặc nửa chiều cao khung chiếu trong trực giao, nên tay nắm vẫn dễ chọn khi zoom. Khi Y được khóa làm trục kéo, mỗi pixel kéo lên tương ứng tăng 0,01 m trước khi áp snap và giới hạn phòng. [TransformGizmo](../../src/systems/TransformGizmo.cpp) · [TransformController](../../src/systems/TransformController.cpp#L79)
+
+Gọi $\Delta x$ là số pixel chuột dịch ngang kể từ khi bắt đầu thao tác. Trước khi snap và giới hạn, góc ứng viên $\theta$ và hệ số co giãn $k$ được tính theo
+
+$$
+\theta=\theta_0+0.60^\circ\Delta x,\qquad k=e^{0.005\Delta x}.
+$$
+
+$\theta_0$ là góc ban đầu của trục đang chỉnh. Kéo sang phải 20 pixel từ 30° cho 42°, hoặc 45° khi bật bước góc 15°. Kéo co giãn sang phải 20 pixel cho hệ số xấp xỉ 1,105. Nếu scale X ban đầu là 2 và giới hạn theo X thì X thành khoảng 2,21, Y và Z giữ giá trị đầu thao tác. Kéo sang trái 20 pixel cho hệ số nghịch đảo và luôn dương. Code giới hạn từng thành phần scale trong khoảng 0,10–10. Tính từ transform đầu giúp hai đường kéo có cùng điểm đầu/cuối cho cùng kết quả. [Xoay và scale](../../src/systems/TransformController.cpp#L177)
+
 ## Kiểm tra đặt đồ bằng hai loại hộp
 
 **OBB** là hộp có hướng theo vật. Một bàn dài quay chéo có AABB rộng hơn nhiều so với thân bàn. `validateScene` dựng OBB từ local bounds và transform, lấy world AABB để kiểm nhanh từng cặp và biên phòng. Với cặp còn nghi ngờ, **SAT** (Separating Axis Theorem, định lý trục phân cách) chiếu hai hộp lên tối đa 15 hướng: ba trục của mỗi hộp và chín tích có hướng giữa từng cặp trục. Hướng suy biến do hai trục song song cần được bỏ qua. [CollisionSystem](../../src/systems/CollisionSystem.cpp) · [SATIntersection](../../src/math/SATIntersection.cpp)
